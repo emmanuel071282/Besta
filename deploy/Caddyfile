@@ -1,0 +1,11 @@
+# Live domains (certificates are issued once DNS points here)
+bestafashion.in, www.bestafashion.in {
+	encode gzip
+	reverse_proxy 127.0.0.1:5000
+}
+
+# Test address that works before the DNS switch
+34-180-59-192.sslip.io {
+	encode gzip
+	reverse_proxy 127.0.0.1:5000
+}

@@ -1,0 +1,17 @@
+[Unit]
+Description=BESTA web app
+After=network.target postgresql.service
+
+[Service]
+User=besta
+WorkingDirectory=/opt/besta/app
+EnvironmentFile=/etc/besta/env
+Environment=NODE_ENV=production
+Environment=PORT=5000
+Environment=NODE_OPTIONS=--max-old-space-size=384
+ExecStart=/usr/bin/node dist/index.cjs
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
