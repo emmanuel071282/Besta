@@ -1,0 +1,4 @@
+- [Schema migrations](schema-migrations.md) — change DB schema ONLY via idempotent startup ALTER/CREATE in server/index.ts; NEVER drizzle db:push.
+- [Payment integrity](payment-integrity.md) — checkout must price from DB catalog, bind to verified Razorpay paid amount, and be replay-safe (idempotent).
+- [Deployment resilience](deployment-resilience.md) — startup in server/index.ts must never throw before httpServer.listen() or autoscale crash-loops & publish fails.
+- [Portable npm lockfiles](portable-npm-lockfiles.md) — omit registry-resolved URLs so Replit’s package firewall hostname never leaks into committed lockfiles.

@@ -1,0 +1,192 @@
+import { useState } from "react";
+import { useLocation } from "wouter";
+import type { Product } from "@shared/schema";
+import { useCart } from "@/hooks/use-cart";
+import { useWishlist } from "@/hooks/use-wishlist";
+import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
+import { ShoppingBag, Heart, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { ColorSwatches } from "./ColorSwatches";
+
+interface ProductCardProps {
+  product: Product;
+}
+
+const BADGE_STYLES: Record<string, string> = {
+  "New In": "bg-foreground text-background",
+  "Bestseller": "bg-amber-500 text-white",
+  "Selling Fast": "bg-red-600 text-white",
+};
+
+export function ProductCard({ product }: ProductCardProps) {
+  const [, navigate] = useLocation();
+  const { addItem } = useCart();
+  const { toggleItem, isInWishlist } = useWishlist();
+  const { toast } = useToast();
+  const [sizePickerOpen, setSizePickerOpen] = useState(false);
+  const [selectedSize, setSelectedSize] = useState<string>("");
+  const colors = product.colors ?? [];
+  const [activeColor, setActiveColor] = useState(0);
+  const displayImage = colors[activeColor]?.imageUrl || product.imageUrl;
+
+  const active = isInWishlist(product.id);
+  const sizes = (product.sizes ?? []).filter(Boolean);
+  const needsSize = sizes.length > 0 && !(sizes.length === 1 && sizes[0] === "Free Size");
+
+  const handleCardClick = () => navigate(`/product/${product.id}`);
+
+  const openQuickShop = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!needsSize) {
+      addItem(product, 1, sizes[0] ?? "");
+      toast({ title: "Added to bag", description: product.name });
+      return;
+    }
+    setSizePickerOpen(true);
+  };
+
+  const confirmAdd = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!selectedSize) return;
+    addItem(product, 1, selectedSize);
+    toast({ title: "Added to bag", description: `${product.name} · ${selectedSize}` });
+    setSizePickerOpen(false);
+    setSelectedSize("");
+  };
+
+  const badgeClass = product.badge ? BADGE_STYLES[product.badge] ?? "bg-foreground text-background" : "";
+
+  return (
+    <div
+      data-testid={`card-product-${product.id}`}
+      className="group block w-full cursor-pointer outline-none"
+      onClick={handleCardClick}
+      role="link"
+      tabIndex={0}
+      onKeyDown={(e) => { if (e.key === "Enter") handleCardClick(); }}
+    >
+      <div className="relative aspect-[3/4] overflow-hidden bg-secondary mb-4">
+        <img
+          src={displayImage}
+          alt={product.name}
+          width={400} height={533}
+          className="object-cover w-full h-full img-hover-zoom"
+          loading="lazy"
+        />
+
+        {product.badge && (
+          <span
+            data-testid={`badge-product-${product.id}`}
+            className={cn(
+              "absolute top-3 left-3 z-10 px-2.5 py-1 text-[9px] md:text-[10px] uppercase tracking-widest font-bold",
+              badgeClass
+            )}
+          >
+            {product.badge}
+          </span>
+        )}
+
+        <button
+          data-testid={`button-wishlist-${product.id}`}
+          onClick={(e) => { e.stopPropagation(); toggleItem(product); }}
+          aria-label={active ? "Remove from wishlist" : "Add to wishlist"}
+          aria-pressed={active}
+          className="absolute top-3 right-3 p-2 bg-white/80 backdrop-blur-sm rounded-full opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity z-10 hover:bg-white"
+        >
+          <Heart className={cn("w-4 h-4 transition-colors", active ? "fill-red-500 stroke-red-500" : "stroke-foreground")} />
+        </button>
+
+        {/* Quick-shop CTA */}
+        {!sizePickerOpen && (
+          <div className="absolute inset-x-0 bottom-0 p-3 opacity-0 translate-y-4 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-all duration-300">
+            <Button
+              data-testid={`button-quickshop-${product.id}`}
+              onClick={openQuickShop}
+              className="w-full bg-white hover:bg-white text-black border border-transparent shadow-lg backdrop-blur-sm rounded-none font-semibold text-xs uppercase tracking-widest h-10"
+            >
+              <ShoppingBag className="w-4 h-4 mr-2" />
+              Add to Bag
+            </Button>
+          </div>
+        )}
+
+        {/* Size picker overlay */}
+        {sizePickerOpen && (
+          <div
+            data-testid={`size-picker-${product.id}`}
+            className="absolute inset-x-0 bottom-0 bg-white text-black p-4 shadow-lg z-20"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-[10px] uppercase tracking-widest font-bold">Select Size</span>
+              <button
+                onClick={(e) => { e.stopPropagation(); setSizePickerOpen(false); setSelectedSize(""); }}
+                aria-label="Close size picker"
+                data-testid={`button-close-size-picker-${product.id}`}
+                className="p-1 -mr-1 hover:opacity-70"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-1.5 mb-3">
+              {sizes.map((s) => (
+                <button
+                  key={s}
+                  data-testid={`button-size-${product.id}-${s.toLowerCase().replace(/\s+/g, "-")}`}
+                  onClick={(e) => { e.stopPropagation(); setSelectedSize(s); }}
+                  className={cn(
+                    "px-2.5 py-1 text-[11px] uppercase tracking-wider font-semibold border transition-colors",
+                    selectedSize === s
+                      ? "bg-black text-white border-black"
+                      : "bg-white text-black border-gray-300 hover:border-black"
+                  )}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+            <Button
+              onClick={confirmAdd}
+              disabled={!selectedSize}
+              data-testid={`button-confirm-add-${product.id}`}
+              className="w-full bg-black hover:bg-black/90 text-white rounded-none font-semibold text-xs uppercase tracking-widest h-9 disabled:opacity-40"
+            >
+              Add to Bag
+            </Button>
+          </div>
+        )}
+      </div>
+
+      <div className="space-y-1.5">
+        <div className="flex justify-between items-start gap-4">
+          <h3 className="font-medium text-sm text-foreground leading-snug">{product.name}</h3>
+          <span data-testid={`text-price-${product.id}`} className="font-semibold text-sm whitespace-nowrap">₹{Number(product.price).toLocaleString('en-IN')}</span>
+        </div>
+        <p className="text-xs text-muted-foreground">{product.category}</p>
+        {colors.length > 0 && (
+          <div className="pt-1.5" onClick={(e) => e.stopPropagation()}>
+            <ColorSwatches
+              colors={colors}
+              activeIdx={activeColor}
+              onSelect={setActiveColor}
+              testIdPrefix={`card-swatch-${product.id}`}
+            />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function ProductCardSkeleton() {
+  return (
+    <div className="w-full animate-pulse">
+      <div className="aspect-[3/4] bg-secondary mb-4" />
+      <div className="space-y-2">
+        <div className="h-4 bg-secondary w-3/4" />
+        <div className="h-3 bg-secondary w-1/4" />
+      </div>
+    </div>
+  );
+}
