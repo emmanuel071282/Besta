@@ -60,7 +60,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "How are complaints handled?",
-    a: "Write to customercare@bestafashion.in. We acknowledge every complaint within 48 hours and resolve it within one month.",
+    a: "Write to our Grievance Officer, Mr. Vijay More, at customercare@bestafashion.in. We acknowledge every complaint within 48 hours and resolve it within one month.",
   },
 ];
 
@@ -202,6 +202,9 @@ export default function ExchangePolicyPage() {
             <span className="hidden sm:inline text-muted-foreground/30">|</span>
             <span className="text-muted-foreground">Call: <span className="text-foreground font-medium">+91-9377637787</span></span>
           </div>
+          <p className="text-sm text-muted-foreground mt-4" data-testid="text-grievance-officer">
+            Grievance Officer: <span className="text-foreground font-medium">Mr. Vijay More</span>
+          </p>
         </section>
       </div>
     </div>
