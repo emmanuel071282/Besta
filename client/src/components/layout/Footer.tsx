@@ -6,12 +6,12 @@ export function Footer() {
     <footer className="bg-primary text-primary-foreground mt-20">
       <div className="border-b border-primary-foreground/10">
         <div className="container mx-auto px-4 md:px-6 py-6 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs uppercase tracking-widest text-primary-foreground/70">
-          <div className="flex items-center gap-3"><RotateCcw className="w-4 h-4 text-brand" /> 15-day easy returns</div>
+          <div className="flex items-center gap-3"><RotateCcw className="w-4 h-4 text-brand" /> 10-day returns, 30-day exchange</div>
           <div className="flex items-center gap-3"><Truck className="w-4 h-4 text-brand" /> Free return pickup</div>
           <div className="flex items-center gap-3"><ShieldCheck className="w-4 h-4 text-brand" /> Secure payments by Razorpay</div>
         </div>
       </div>
-      <div className="container mx-auto px-4 md:px-6 py-16 md:py-20">
+      <div className="container mx-auto px-4 md:px-6 pt-16 pb-28 md:pt-20">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-12 md:gap-8">
           
           <div className="space-y-6">

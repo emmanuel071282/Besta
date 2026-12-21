@@ -311,7 +311,7 @@ export default function ProductPage() {
                       Shipping & Returns
                     </AccordionTrigger>
                     <AccordionContent className="text-muted-foreground leading-relaxed">
-                      Free standard shipping on orders over ₹1500. Free returns within 30 days of purchase.
+                      Free standard shipping on orders over ₹1500. Return within 10 days or exchange within 30 days of delivery, with free pickup.
                       Items must be unworn with tags attached.
                     </AccordionContent>
                   </AccordionItem>

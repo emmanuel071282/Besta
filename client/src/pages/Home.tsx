@@ -30,7 +30,7 @@ const productHref = (p: Product) => `/product/${p.id}`;
 const PROMISES = [
   { icon: Sparkles, title: "New drops every week", text: "Fresh styles land every week, so there's always something new." },
   { icon: IndianRupee, title: "Honest prices", text: "Trend-right fashion without the big-brand mark-up." },
-  { icon: RotateCcw, title: "15-day easy returns", text: "Free doorstep pickup if something doesn't work out." },
+  { icon: RotateCcw, title: "10-day returns, 30-day exchange", text: "Free doorstep pickup if something doesn't work out." },
   { icon: Store, title: "Online & in store", text: "Shop here or try it on at a BESTA store near you." },
 ];
 

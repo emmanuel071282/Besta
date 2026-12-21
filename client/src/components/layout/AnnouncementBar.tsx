@@ -2,7 +2,7 @@ import { Link } from "wouter";
 
 const MESSAGES = [
   { text: "New drops every week", href: "/category/Ladies" },
-  { text: "15-day easy returns & exchange", href: "/exchange-policy" },
+  { text: "10-day returns, 30-day exchange", href: "/exchange-policy" },
   { text: "Free doorstep return pickup", href: "/exchange-policy" },
   { text: "Shop online or at a BESTA store near you", href: "/store-locator" },
 ];
