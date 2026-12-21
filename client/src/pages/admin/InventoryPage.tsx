@@ -56,7 +56,7 @@ export default function InventoryPage() {
   });
 
   const { data: allProducts } = useQuery<Product[]>({
-    queryKey: ["/api/products"],
+    queryKey: ["/api/admin/products"],
   });
 
   const updateQtyMutation = useMutation({
