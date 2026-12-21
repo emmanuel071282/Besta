@@ -41,12 +41,13 @@ const RETURN_REASONS = [
 
 const POLICY_TEXT = `BESTA Return & Exchange Policy:
 
-• Items can be returned or exchanged within 7 days of delivery.
+• Items can be returned or exchanged within 15 days of delivery.
 • Items must be unused, unwashed, and have all original tags attached.
-• Sale items are not eligible for return.
-• Refunds are processed within 5–7 business days to the original payment method.
+• Sale items can be returned too. The refund is the amount you paid.
+• Refunds are processed within 7 working days after the quality check, to the original payment method.
 • For exchanges, we'll ship the new item once we receive the return.
-• Damaged or defective items are eligible for full refund or replacement.`;
+• Damaged or defective items: tell us within 48 hours of delivery for a replacement or full refund.
+• Some items, such as intimate wear and jewellery, can't be returned. See the Exchange Policy page for the full list.`;
 
 export function ChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
@@ -349,11 +350,24 @@ export function ChatWidget() {
     exchange_mobile: "Enter 10-digit mobile number...",
   };
 
-  if (!isOpen) return null;
+  if (!isOpen) {
+    return (
+      <button
+        type="button"
+        onClick={() => setIsOpen(true)}
+        aria-label="Chat with BESTA Support"
+        data-testid="button-open-chat"
+        className="fixed bottom-4 right-4 md:bottom-6 md:right-6 z-40 h-12 w-12 md:h-14 md:w-auto md:px-5 rounded-full bg-foreground text-background shadow-lg ring-1 ring-background/30 flex items-center justify-center gap-2 hover:bg-brand hover:text-brand-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+      >
+        <MessageCircle className="w-5 h-5" />
+        <span className="hidden md:inline text-sm font-semibold">Chat with us</span>
+      </button>
+    );
+  }
 
   return (
     <div className="fixed bottom-4 right-4 z-50 w-[360px] max-w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden"
-      style={{ height: "520px" }}>
+      style={{ height: "520px", maxHeight: "calc(100dvh - 2rem)" }}>
       <div className="bg-gradient-to-r from-orange-500 to-pink-500 px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center">
