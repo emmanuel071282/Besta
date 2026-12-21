@@ -7,6 +7,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
+import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { ChatWidget } from "@/components/ChatWidget";
 import NotFound from "@/pages/not-found";
@@ -42,8 +43,9 @@ const PageFallback = () => <div className="min-h-screen bg-background" />;
 function StorefrontRouter() {
   return (
     <div className="flex flex-col min-h-screen">
+      <AnnouncementBar />
       <Navbar />
-      <main className="flex-grow">
+      <main className="flex-grow" style={{ paddingTop: "var(--besta-strip-h)" }}>
         <Suspense fallback={<PageFallback />}>
           <Switch>
             <Route path="/" component={Home} />

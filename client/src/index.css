@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Outfit:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Outfit:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -8,6 +8,16 @@
   :root {
     --font-sans: 'DM Sans', sans-serif;
     --font-display: 'Outfit', sans-serif;
+    --font-editorial: 'Playfair Display', Georgia, serif;
+
+    /* Brand accent: warm terracotta, used sparingly for offers and highlights */
+    --brand: 14 72% 46%;
+    --brand-foreground: 0 0% 100%;
+    --brand-soft: 24 60% 95%;
+    --cream: 36 33% 97%;
+
+    /* Height of the announcement strip above the navbar */
+    --besta-strip-h: 34px;
 
     /* Minimalist Black & White Palette */
     --background: 0 0% 100%;
@@ -100,5 +110,19 @@
   }
   .group:hover .img-hover-zoom {
     @apply scale-105;
+  }
+
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  @keyframes besta-marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  .animate-marquee {
+    animation: besta-marquee 40s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .animate-marquee { animation: none; }
   }
 }
