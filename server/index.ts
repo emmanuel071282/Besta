@@ -8,6 +8,7 @@ import { db } from "./db";
 import { sql } from "drizzle-orm";
 import path from "path";
 import { UPLOADS_DIR } from "./image-processor";
+import { hideCostPrice } from "./hide-cost-price";
 
 const app = express();
 const httpServer = createServer(app);
@@ -119,6 +120,8 @@ app.use((req, res, next) => {
 
   next();
 });
+
+app.use("/api", hideCostPrice);
 
 (async () => {
   await db.execute(sql`
