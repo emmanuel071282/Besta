@@ -16,6 +16,7 @@ import { inventory } from "@shared/schema";
 import { createRazorpayOrder, verifyPaymentSignature, getRazorpayKeyId, isRazorpayConfigured, fetchRazorpayOrder, requireRazorpayConfigured } from "./payment";
 import { getDeliverySlots, computeDeliveryFee } from "./delivery";
 import { buildInvoiceData, generateInvoiceHTML, generateInvoiceNumber, calculateGST, sendInvoiceWhatsApp, sendInvoiceEmail } from "./invoice";
+import { pickDefaultStoreId } from "./default-store";
 import {
   isShiprocketConfigured,
   createShiprocketOrder,
@@ -568,10 +569,9 @@ export async function registerRoutes(
       const sizeBarcodes = generateSizeBarcodes(barcode, (parsed.data.sizes as string[]) || []);
       const updated = await storage.updateProduct(product.id, { barcode, sizeBarcodes } as any);
 
-      // Create per-size inventory records using the first store as default
+      // Create per-size inventory records in the default (first active) store
       if (sizeQty && Object.keys(sizeQty).length > 0) {
-        const stores = await storage.getStores();
-        const defaultStoreId = stores[0]?.id;
+        const defaultStoreId = pickDefaultStoreId(await storage.getStores());
         if (defaultStoreId) {
           await Promise.all(
             Object.entries(sizeQty).map(([size, quantity]) =>

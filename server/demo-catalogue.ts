@@ -1,5 +1,6 @@
 import { storage, type IStorage } from "./storage";
 import { generateEAN13Barcode, generateSizeBarcodes, getSizesForProduct } from "@shared/schema";
+import { pickDefaultStoreId } from "./default-store";
 
 // ---------------------------------------------------------------------------
 // Optional demo catalogue
@@ -245,8 +246,7 @@ export async function seedDemoCatalogue(
   const existing = await storageImpl.getProducts();
   const existingNames = new Set(existing.map((p) => p.name.trim().toLowerCase()));
 
-  const stores = await storageImpl.getStores();
-  const defaultStoreId = stores[0]?.id;
+  const defaultStoreId = pickDefaultStoreId(await storageImpl.getStores());
 
   let created = 0;
   let skipped = 0;

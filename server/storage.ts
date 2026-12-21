@@ -310,7 +310,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getStores(): Promise<Store[]> {
-    return await db.select().from(stores);
+    return await db.select().from(stores).orderBy(stores.id);
   }
 
   async getStore(id: number): Promise<Store | undefined> {
