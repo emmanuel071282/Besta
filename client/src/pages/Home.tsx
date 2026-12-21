@@ -2,19 +2,30 @@ import { Link } from "wouter";
 import { useProducts } from "@/hooks/use-products";
 import { ProductCard, ProductCardSkeleton } from "@/components/product/ProductCard";
 import { ArrowRight, Sparkles, IndianRupee, RotateCcw, Store } from "lucide-react";
+import type { Product } from "@shared/schema";
 
-type Shortcut = { label: string; href: string; image?: string; tint?: string; initial?: string };
+type Shortcut = {
+  label: string;
+  href: string;
+  matches: (p: Product) => boolean;
+  tint: string;
+  initial: string;
+};
 
+// Each circle shows the newest product of its kind, so it stays current without code changes.
 const SHORTCUTS: Shortcut[] = [
-  { label: "Cord Sets", href: "/category/Ladies?sub=Cord+Sets", image: "/products/cordset-01-red-embroidered.jpeg" },
-  { label: "Hoodies", href: "/category/Ladies?sub=Sweatshirts", image: "/products/winter/relaxed-terry-hoodie-sage-green.jpg" },
-  { label: "Jewellery", href: "/category/Accessories?sub=Jewellery", image: "/products/jewel-04-teardrop.jpg" },
-  { label: "Ladies", href: "/category/Ladies", image: "/products/cordset-06-pink-floral.jpeg" },
-  { label: "Mens", href: "/category/Mens", tint: "bg-[#e7ecef]", initial: "M" },
-  { label: "Kids", href: "/category/Kids", tint: "bg-[#f6ead9]", initial: "K" },
-  { label: "Footwear", href: "/category/Footwear", tint: "bg-[#ece7f3]", initial: "F" },
-  { label: "Cosmetics", href: "/category/Cosmetics", tint: "bg-[#f7e3e1]", initial: "C" },
+  { label: "Hoodies", href: "/category/Ladies?sub=Sweatshirts", matches: (p) => p.subcategory === "Sweatshirts", tint: "bg-[#e9e6e1]", initial: "H" },
+  { label: "Cord Sets", href: "/category/Ladies?sub=Cord+Sets", matches: (p) => p.subcategory === "Cord Sets", tint: "bg-[#f7e3e1]", initial: "C" },
+  { label: "Ladies", href: "/category/Ladies", matches: (p) => p.category === "Ladies", tint: "bg-[#f6ead9]", initial: "L" },
+  { label: "Mens", href: "/category/Mens", matches: (p) => p.category === "Mens", tint: "bg-[#e7ecef]", initial: "M" },
+  { label: "Kids", href: "/category/Kids", matches: (p) => p.category === "Kids", tint: "bg-[#f6ead9]", initial: "K" },
+  { label: "Accessories", href: "/category/Accessories", matches: (p) => p.category === "Accessories", tint: "bg-[#ece7f3]", initial: "A" },
+  { label: "Footwear", href: "/category/Footwear", matches: (p) => p.category === "Footwear", tint: "bg-[#e7ecef]", initial: "F" },
+  { label: "Cosmetics", href: "/category/Cosmetics", matches: (p) => p.category === "Cosmetics", tint: "bg-[#f7e3e1]", initial: "C" },
 ];
+
+const rupees = (price: string | number) => `₹${Number(price).toLocaleString("en-IN")}`;
+const productHref = (p: Product) => `/product/${p.id}`;
 
 const PROMISES = [
   { icon: Sparkles, title: "New drops every week", text: "Fresh styles land every week, so there's always something new." },
@@ -42,9 +53,14 @@ function SectionHeader({ eyebrow, title, href, linkLabel = "View all" }: { eyebr
 export default function Home() {
   const { data: products, isLoading } = useProducts();
 
-  const justIn = products?.slice(0, 8) ?? [];
+  // Newest first, so whatever is added in the admin leads the homepage.
+  const newest = [...(products ?? [])]
+    .filter((p) => p.imageUrl)
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime() || b.id - a.id);
+  const [lead, second, third] = newest;
+  const justIn = newest.slice(0, 8);
   // No sales ranking is stored yet, so show the next 8 styles after "Just In".
-  const rest = products?.slice(8, 16) ?? [];
+  const rest = newest.slice(8, 16);
   // Keep full rows of 4 on desktop so the grid never ends half-empty.
   const bestSellers = rest.length >= 4 ? rest.slice(0, rest.length - (rest.length % 4)) : rest;
 
@@ -61,7 +77,7 @@ export default function Home() {
               <span className="block italic font-medium text-foreground/70">Prices that stay honest.</span>
             </h1>
             <p className="text-base lg:text-lg text-muted-foreground max-w-md mb-10">
-              Festive cord sets, statement jewellery and cosy winter hoodies, with new styles every week.
+              Fresh styles land every week at prices that make sense. Here is what just arrived.
             </p>
             <div className="flex flex-wrap gap-3">
               <Link href="/category/Ladies" data-testid="button-hero-women" className="inline-flex items-center gap-2 bg-foreground text-background px-8 py-4 text-xs uppercase tracking-widest font-semibold hover:bg-brand transition-colors">
@@ -73,26 +89,33 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Images */}
+          {/* Images: the three newest products */}
           <div className="md:col-span-7 relative grid grid-cols-5 gap-1 md:gap-2 md:py-2 md:pr-2">
-            <Link href="/category/Ladies?sub=Cord+Sets" className="relative col-span-5 md:col-span-3 aspect-[4/5] md:aspect-auto overflow-hidden group">
-              <img
-                src="/products/cordset-07-mustard-anarkali.jpeg"
-                alt="Mustard embroidered anarkali cord set"
-                width={800} height={1067}
-                fetchPriority="high"
-                className="absolute inset-0 w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
-              />
-              <span className="hidden md:inline-flex absolute left-5 bottom-5 bg-background/95 px-5 py-3 text-xs font-semibold uppercase tracking-widest items-center gap-3">
-                Cord sets from <span className="text-brand text-2xl font-bold tracking-tight normal-case">₹899</span>
-              </span>
+            <Link href={lead ? productHref(lead) : "/category/Ladies"} className="relative col-span-5 md:col-span-3 aspect-[4/5] md:aspect-auto overflow-hidden group bg-secondary">
+              {lead && (
+                <img
+                  src={lead.imageUrl}
+                  alt={lead.name}
+                  width={800} height={1067}
+                  fetchPriority="high"
+                  className="absolute inset-0 w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
+                />
+              )}
+              {lead && (
+                <span className="hidden md:inline-flex absolute left-5 bottom-5 bg-background/95 px-5 py-3 text-xs font-semibold uppercase tracking-widest items-center gap-3 max-w-[85%]">
+                  <span className="truncate">{lead.subcategory || lead.category}</span>
+                  <span className="text-brand text-2xl font-bold tracking-tight normal-case">{rupees(lead.price)}</span>
+                </span>
+              )}
               {/* Mobile overlay copy */}
               <div className="md:hidden absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
               <div className="md:hidden absolute inset-x-0 bottom-0 p-6 text-white">
                 <span className="text-[10px] uppercase tracking-[0.35em] font-semibold text-white/85 block mb-3">New season · Just dropped</span>
-                <span className="inline-flex items-center gap-2 bg-white text-black px-3 py-1.5 mb-4 text-[11px] font-semibold uppercase tracking-widest">
-                  Cord sets from <span className="text-brand text-lg font-bold tracking-tight">₹899</span>
-                </span>
+                {lead && (
+                  <span className="inline-flex items-center gap-2 bg-white text-black px-3 py-1.5 mb-4 text-[11px] font-semibold uppercase tracking-widest">
+                    {lead.subcategory || lead.category} <span className="text-brand text-lg font-bold tracking-tight">{rupees(lead.price)}</span>
+                  </span>
+                )}
                 <h1 className="font-editorial text-[2.6rem] leading-[1.02] font-semibold mb-3">
                   Fashion that moves fast.
                   <span className="block italic font-medium text-white/80">Prices that stay honest.</span>
@@ -100,26 +123,23 @@ export default function Home() {
               </div>
             </Link>
             <div className="hidden md:grid col-span-2 grid-rows-2 gap-2">
-              <Link href="/category/Accessories?sub=Jewellery" className="relative overflow-hidden group">
-                <img
-                  src="/products/jewel-02-square-stud-model.jpg"
-                  alt="Gold square stud earrings"
-                  className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
-                />
-                <span className="absolute left-4 bottom-4 bg-background/95 px-4 py-2.5 text-xs font-semibold uppercase tracking-widest inline-flex items-center gap-2">
-                  Jewellery <span className="text-brand text-xl font-bold tracking-tight">₹299</span>
-                </span>
-              </Link>
-              <Link href="/category/Ladies?sub=Sweatshirts" className="relative overflow-hidden group bg-[#e9e6e1]">
-                <img
-                  src="/products/winter/cropped-zip-fleece-hoodie-wine.jpg"
-                  alt="Wine cropped zip-up fleece hoodie"
-                  className="absolute inset-0 w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
-                />
-                <span className="absolute left-4 bottom-4 bg-background/95 px-4 py-2.5 text-xs font-semibold uppercase tracking-widest inline-flex items-center gap-2">
-                  Hoodies <span className="text-brand text-xl font-bold tracking-tight">₹599</span>
-                </span>
-              </Link>
+              {[second, third].map((p, i) => (
+                <Link key={p?.id ?? i} href={p ? productHref(p) : "/category/Ladies"} className="relative overflow-hidden group bg-secondary">
+                  {p && (
+                    <>
+                      <img
+                        src={p.imageUrl}
+                        alt={p.name}
+                        className="absolute inset-0 w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
+                      />
+                      <span className="absolute left-4 bottom-4 bg-background/95 px-4 py-2.5 text-xs font-semibold uppercase tracking-widest inline-flex items-center gap-2 max-w-[85%]">
+                        <span className="truncate">{p.subcategory || p.category}</span>
+                        <span className="text-brand text-xl font-bold tracking-tight">{rupees(p.price)}</span>
+                      </span>
+                    </>
+                  )}
+                </Link>
+              ))}
             </div>
           </div>
         </div>
@@ -138,63 +158,26 @@ export default function Home() {
       {/* Category shortcuts */}
       <section className="container mx-auto px-4 md:px-6 pt-10 md:pt-16" data-testid="section-shortcuts">
         <div className="flex md:justify-center gap-4 md:gap-8 overflow-x-auto no-scrollbar -mx-4 px-4 md:mx-0 md:px-0 pb-2">
-          {SHORTCUTS.map((s) => (
+          {SHORTCUTS.map((s) => {
+            const image = newest.find(s.matches)?.imageUrl;
+            return (
             <Link key={s.label} href={s.href} className="group flex flex-col items-center gap-3 shrink-0 w-[76px] md:w-[104px]">
-              <span className={`relative w-[76px] h-[76px] md:w-[104px] md:h-[104px] rounded-full overflow-hidden ring-1 ring-border group-hover:ring-2 group-hover:ring-brand transition-all ${s.tint ?? "bg-secondary"}`}>
-                {s.image ? (
-                  <img src={s.image} alt="" className="w-full h-full object-cover object-top group-hover:scale-110 transition-transform duration-500" loading="lazy" />
+              <span className={`relative w-[76px] h-[76px] md:w-[104px] md:h-[104px] rounded-full overflow-hidden ring-1 ring-border group-hover:ring-2 group-hover:ring-brand transition-all ${s.tint}`}>
+                {image ? (
+                  <img src={image} alt="" className="w-full h-full object-cover object-top group-hover:scale-110 transition-transform duration-500" loading="lazy" />
                 ) : (
                   <span className="absolute inset-0 flex items-center justify-center font-editorial text-3xl md:text-4xl italic text-foreground/70">{s.initial}</span>
                 )}
               </span>
               <span className="text-[11px] md:text-xs uppercase tracking-widest font-semibold text-center">{s.label}</span>
             </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* New launches */}
-      <section className="py-16 md:py-24 container mx-auto px-4 md:px-6" data-testid="section-new-launches">
-        <SectionHeader eyebrow="Just dropped" title="New Launches" />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
-          {[
-            {
-              href: "/category/Ladies?sub=Cord+Sets",
-              img: "/products/cordset-08-rust-anarkali.jpeg",
-              pos: "object-top",
-              tag: "New drop · Ladies",
-              title: "Indian Cord Sets",
-              text: "Festive embroidered kurta sets, starting at ₹899.",
-              testId: "link-launch-cord-sets",
-            },
-            {
-              href: "/category/Accessories?sub=Jewellery",
-              img: "/products/jewel-05-teardrop-model.jpg",
-              pos: "object-center",
-              tag: "New drop · Accessories",
-              title: "Gold Statement Jewellery",
-              text: "Hammered studs, hoops and teardrops, only ₹299.",
-              testId: "link-launch-jewellery",
-            },
-          ].map((t) => (
-            <Link key={t.title} href={t.href} data-testid={t.testId} className="group relative block aspect-[4/5] overflow-hidden bg-secondary">
-              <img src={t.img} alt={t.title} loading="lazy" className={`absolute inset-0 w-full h-full object-cover ${t.pos} group-hover:scale-105 transition-transform duration-700`} />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
-              <div className="absolute bottom-0 inset-x-0 p-6 md:p-10 text-white">
-                <span className="text-[10px] md:text-xs uppercase tracking-[0.3em] font-semibold text-white/85 block mb-3">{t.tag}</span>
-                <h3 className="font-editorial text-3xl md:text-5xl font-semibold leading-[1.02] mb-3">{t.title}</h3>
-                <p className="text-white/90 text-sm md:text-base mb-5 md:mb-6 max-w-md">{t.text}</p>
-                <span className="inline-flex items-center gap-2 bg-white text-black px-6 py-3 text-xs uppercase tracking-widest font-semibold group-hover:bg-brand group-hover:text-white transition-colors">
-                  Shop now <ArrowRight className="w-4 h-4" />
-                </span>
-              </div>
-            </Link>
-          ))}
+            );
+          })}
         </div>
       </section>
 
       {/* Just in */}
-      <section className="pb-16 md:pb-24 container mx-auto px-4 md:px-6" data-testid="section-just-in">
+      <section className="py-16 md:py-24 container mx-auto px-4 md:px-6" data-testid="section-just-in">
         <SectionHeader eyebrow="Fresh this week" title="Just In" href="/category/Ladies" />
         <div className="grid grid-cols-2 md:grid-cols-4 gap-x-3 gap-y-10 md:gap-x-6">
           {isLoading
