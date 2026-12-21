@@ -3,6 +3,12 @@ import { deliveryZones, type DeliveryZone, type InsertDeliveryZone } from "@shar
 import { eq, sql } from "drizzle-orm";
 
 export const FREE_DELIVERY_THRESHOLD = 1500;
+const REST_OF_INDIA_FEE = 9900; // paise
+/**
+ * Express is off: orders ship with the courier Shiprocket assigns, so a paid
+ * "1-2 day" promise cannot be kept. Turn on once express couriers are booked.
+ */
+const EXPRESS_ENABLED = false;
 
 const SEED_ZONES: InsertDeliveryZone[] = [
   { pincode: "400001", city: "Mumbai",     state: "Maharashtra",  deliveryDays: 2, deliveryFee: 0,     expressFee: 9900,  isServiceable: true },
@@ -114,6 +120,21 @@ export async function checkPincodeServiceability(pincode: string): Promise<Deliv
     };
   }
 
+  // Any other Indian pincode (they start with 1-8): the courier reaches these too, so charge
+  // the standard far-zone fee instead of refusing or delivering free by accident.
+  if (/^[1-8]/.test(pincode)) {
+    return {
+      serviceable: true,
+      pincode,
+      deliveryDays: 7,
+      deliveryFee: REST_OF_INDIA_FEE,
+      expressFee: null,
+      freeOver: FREE_DELIVERY_THRESHOLD,
+      source: "fallback",
+      message: "Delivery in 7 business days.",
+    };
+  }
+
   return {
     serviceable: false,
     pincode,
@@ -156,7 +177,7 @@ export async function getDeliverySlots(pincode: string): Promise<{
     },
   ];
 
-  if (estimate.expressFee != null) {
+  if (EXPRESS_ENABLED && estimate.expressFee != null) {
     slots.push({
       id: "express",
       label: "Express Delivery",

@@ -11,6 +11,14 @@ import { UPLOADS_DIR } from "./image-processor";
 import { hideCostPrice } from "./hide-cost-price";
 
 const app = express();
+app.disable("x-powered-by");
+app.use((_req, res, next) => {
+  res.setHeader("Strict-Transport-Security", "max-age=31536000");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "SAMEORIGIN");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  next();
+});
 const httpServer = createServer(app);
 
 declare module "http" {
@@ -94,27 +102,12 @@ export function log(message: string, source = "express") {
 app.use((req, res, next) => {
   const start = Date.now();
   const path = req.path;
-  let capturedJsonResponse: Record<string, any> | undefined = undefined;
-
-  const originalResJson = res.json;
-  res.json = function (bodyJson, ...args) {
-    capturedJsonResponse = bodyJson;
-    return originalResJson.apply(res, [bodyJson, ...args]);
-  };
 
   res.on("finish", () => {
     const duration = Date.now() - start;
     if (path.startsWith("/api")) {
-      let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse) {
-        // Never log auth response bodies — they contain PII and authentication data
-        const isAuthPath = path.startsWith("/api/auth");
-        if (!isAuthPath) {
-          logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
-        }
-      }
-
-      log(logLine);
+      // Bodies are never logged: they hold customer names, addresses and phone numbers.
+      log(`${req.method} ${path} ${res.statusCode} in ${duration}ms`);
     }
   });
 

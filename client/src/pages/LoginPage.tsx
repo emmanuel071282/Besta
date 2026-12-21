@@ -1,3 +1,4 @@
+import { usePageMeta } from "@/hooks/use-page-meta";
 import { useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
@@ -5,6 +6,7 @@ import { Loader2, ArrowLeft, Smartphone } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function LoginPage() {
+  usePageMeta({ title: "Sign In — BESTA" });
   const [, navigate] = useLocation();
   const { sendOtp, verifyOtp, isLoggedIn, isLoading } = useAuth();
   const { toast } = useToast();
@@ -139,10 +141,11 @@ export default function LoginPage() {
         {step === "mobile" && (
           <form onSubmit={handleSendOtp} className="space-y-5">
             <div>
-              <label className="block text-[10px] uppercase tracking-widest font-semibold mb-2">Mobile Number</label>
+              <label htmlFor="input-mobile" className="block text-[10px] uppercase tracking-widest font-semibold mb-2">Mobile Number</label>
               <div className="flex">
                 <span className="inline-flex items-center px-3 border border-r-0 border-border bg-secondary text-sm text-muted-foreground">+91</span>
                 <input
+                  id="input-mobile"
                   data-testid="input-mobile"
                   type="tel"
                   value={mobile}

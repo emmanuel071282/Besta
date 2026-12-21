@@ -77,7 +77,9 @@ export interface IStorage {
   deleteStore(id: number): Promise<boolean>;
 
   getInventory(filters?: { productId?: number; storeId?: number }): Promise<(Inventory & { productName?: string; storeName?: string; imageUrl?: string; barcode?: string; category?: string; price?: string; costPrice?: string })[]>;
-  getInventoryByProductAndStore(productId: number, storeId: number): Promise<Inventory | undefined>;
+  getInventoryByProductAndStore(productId: number, storeId: number, size?: string): Promise<Inventory | undefined>;
+  /** Units that can be sold now, counting active stores only. */
+  getSellableStock(productId: number, size?: string): Promise<number>;
   upsertInventory(data: InsertInventory): Promise<Inventory>;
   updateInventoryQuantity(id: number, quantity: number): Promise<Inventory | undefined>;
   getStockByProduct(productId: number): Promise<number>;
@@ -110,7 +112,7 @@ export interface IStorage {
 
   /** Find the nearest active store that has stock for ALL items in the cart */
   findNearestStoreWithStock(
-    items: { productId: number; quantity: number }[],
+    items: { productId: number; quantity: number; size?: string }[],
     customerPincode: string
   ): Promise<(Store & { distance?: number }) | null>;
 
@@ -310,7 +312,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getStores(): Promise<Store[]> {
-    return await db.select().from(stores);
+    return await db.select().from(stores).orderBy(stores.id);
   }
 
   async getStore(id: number): Promise<Store | undefined> {
@@ -389,11 +391,29 @@ export class DatabaseStorage implements IStorage {
     }));
   }
 
-  async getInventoryByProductAndStore(productId: number, storeId: number): Promise<Inventory | undefined> {
-    const [row] = await db.select().from(inventory).where(
+  /** With a size, prefers that size's row and falls back to an unsized row. */
+  async getInventoryByProductAndStore(productId: number, storeId: number, size?: string): Promise<Inventory | undefined> {
+    const rows = await db.select().from(inventory).where(
       and(eq(inventory.productId, productId), eq(inventory.storeId, storeId))
     );
-    return row;
+    if (!size) return rows[0];
+    return rows.find((r) => r.size === size) ?? rows.find((r) => r.size === "");
+  }
+
+  async getSellableStock(productId: number, size?: string): Promise<number> {
+    const rows = await db
+      .select({ storeId: inventory.storeId, size: inventory.size, free: sql<number>`${inventory.quantity} - ${inventory.reservedQty}` })
+      .from(inventory)
+      .innerJoin(stores, eq(inventory.storeId, stores.id))
+      .where(and(eq(inventory.productId, productId), eq(stores.isActive, true)));
+    const storeIds = Array.from(new Set(rows.map((r) => r.storeId)));
+    let total = 0;
+    for (const id of storeIds) {
+      const own = rows.filter((r) => r.storeId === id);
+      const row = size ? own.find((r) => r.size === size) ?? own.find((r) => r.size === "") : own[0];
+      total += Math.max(0, Number(row?.free ?? 0));
+    }
+    return total;
   }
 
   async upsertInventory(data: InsertInventory): Promise<Inventory> {
@@ -516,7 +536,7 @@ export class DatabaseStorage implements IStorage {
    * zone proximity.
    */
   async findNearestStoreWithStock(
-    items: { productId: number; quantity: number }[],
+    items: { productId: number; quantity: number; size?: string }[],
     customerPincode: string
   ): Promise<(Store & { distance?: number }) | null> {
     const activeStores = await db.select().from(stores).where(eq(stores.isActive, true));
@@ -528,7 +548,7 @@ export class DatabaseStorage implements IStorage {
     for (const store of activeStores) {
       let canFulfill = true;
       for (const item of items) {
-        const inv = await this.getInventoryByProductAndStore(item.productId, store.id);
+        const inv = await this.getInventoryByProductAndStore(item.productId, store.id, item.size);
         if (!inv || (inv.quantity - inv.reservedQty) < item.quantity) {
           canFulfill = false;
           break;
@@ -548,7 +568,7 @@ export class DatabaseStorage implements IStorage {
       for (const store of activeStores) {
         let count = 0;
         for (const item of items) {
-          const inv = await this.getInventoryByProductAndStore(item.productId, store.id);
+          const inv = await this.getInventoryByProductAndStore(item.productId, store.id, item.size);
           if (inv && (inv.quantity - inv.reservedQty) >= item.quantity) count++;
         }
         if (count > bestCount) { bestCount = count; bestStore = store; }

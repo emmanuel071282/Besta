@@ -1,9 +1,11 @@
+import { usePageMeta } from "@/hooks/use-page-meta";
 import { useWishlist } from "@/hooks/use-wishlist";
 import { ProductCard } from "@/components/product/ProductCard";
 import { Heart } from "lucide-react";
 import { Link } from "wouter";
 
 export default function WishlistPage() {
+  usePageMeta({ title: "Your Wishlist — BESTA" });
   const { items } = useWishlist();
 
   return (

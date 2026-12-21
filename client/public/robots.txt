@@ -7,4 +7,4 @@ Disallow: /checkout
 Disallow: /orders
 Disallow: /admin
 
-Sitemap: https://besta.fashion/sitemap.xml
+Sitemap: https://bestafashion.in/sitemap.xml

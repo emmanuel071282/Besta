@@ -1,4 +1,6 @@
 import type { Order, OrderItem, User, Product } from "@shared/schema";
+import { sql } from "drizzle-orm";
+import { db } from "./db";
 import { sendSms } from "./sms";
 
 // ---------------------------------------------------------------------------
@@ -26,15 +28,18 @@ export interface GSTBreakdown {
   isInterState: boolean;
 }
 
+// From 22 Sep 2025: clothing and footwear are 5% up to ₹2,500 a piece and 18% above.
+const GST_LOW_RATE_LIMIT = 2500;
+
 function getGSTRate(category: string, pricePerUnit: number): { rate: number; hsn: string } {
   const cat = category.toLowerCase();
 
   if (cat === "accessories") return { rate: 18, hsn: "7117" };  // imitation jewellery
   if (cat === "cosmetics")   return { rate: 18, hsn: "3304" };  // beauty products
-  if (cat === "footwear")    return pricePerUnit <= 1000 ? { rate: 5, hsn: "6404" } : { rate: 12, hsn: "6404" };
+  if (cat === "footwear")    return pricePerUnit <= GST_LOW_RATE_LIMIT ? { rate: 5, hsn: "6404" } : { rate: 18, hsn: "6404" };
 
   // Apparel — Ladies, Mens, Kids, all clothing sub-categories
-  return pricePerUnit <= 1000 ? { rate: 5, hsn: "6106" } : { rate: 12, hsn: "6106" };
+  return pricePerUnit <= GST_LOW_RATE_LIMIT ? { rate: 5, hsn: "6106" } : { rate: 18, hsn: "6106" };
 }
 
 export function calculateGST(
@@ -66,16 +71,32 @@ export function calculateGST(
 }
 
 // ---------------------------------------------------------------------------
-// Invoice Number Generator  (format: BESTA/GJ/25-26/00001)
+// Invoice Number Generator  (format: BESTA/2627/00001)
 // ---------------------------------------------------------------------------
-let invoiceCounter = parseInt(process.env.INVOICE_START || "1", 10);
+/**
+ * Next invoice number for the Indian financial year. The count lives in the
+ * database, so it never restarts or repeats when the server restarts. GST rules
+ * allow at most 16 characters: BESTA/2627/00001.
+ */
+export async function generateInvoiceNumber(now = new Date()): Promise<string> {
+  const fy = financialYear(now);
+  await db.execute(sql`CREATE TABLE IF NOT EXISTS invoice_counters (fy TEXT PRIMARY KEY, last INTEGER NOT NULL)`);
+  const result = await db.execute(sql`
+    INSERT INTO invoice_counters (fy, last) VALUES (${fy}, 1)
+    ON CONFLICT (fy) DO UPDATE SET last = invoice_counters.last + 1
+    RETURNING last
+  `);
+  return formatInvoiceNumber(fy, Number((result as any).rows[0].last));
+}
 
-export function generateInvoiceNumber(): string {
-  const now = new Date();
-  const year = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
-  const fy = `${String(year).slice(2)}-${String(year + 1).slice(2)}`;
-  const seq = String(invoiceCounter++).padStart(5, "0");
-  return `BESTA/GJ/${fy}/${seq}`;
+export function financialYear(now: Date): string {
+  const ist = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
+  const start = ist.getUTCMonth() >= 3 ? ist.getUTCFullYear() : ist.getUTCFullYear() - 1;
+  return `${String(start).slice(2)}${String(start + 1).slice(2)}`;
+}
+
+export function formatInvoiceNumber(fy: string, seq: number): string {
+  return `BESTA/${fy}/${String(seq).padStart(5, "0")}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -109,6 +130,7 @@ export interface InvoiceData {
   totalIGST: number;
   totalGST: number;
   discount: number;
+  deliveryFee: number;
   grandTotal: number;
   paymentMethod: string;
   paymentId?: string;
@@ -157,7 +179,7 @@ export function buildInvoiceData(
   }
 
   return {
-    invoiceNumber: order.invoiceNumber || generateInvoiceNumber(),
+    invoiceNumber: order.invoiceNumber || "",
     orderNumber: order.orderNumber,
     invoiceDate: new Date(order.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }),
     customer: {
@@ -175,6 +197,7 @@ export function buildInvoiceData(
     totalIGST: Math.round(totalIGST * 100) / 100,
     totalGST: Math.round(totalGST * 100) / 100,
     discount: Number(order.discountAmount),
+    deliveryFee: Number(order.deliveryFee ?? 0),
     grandTotal: Number(order.totalAmount),
     paymentMethod: order.paymentMethod,
     paymentId: order.razorpayPaymentId || undefined,
@@ -182,12 +205,15 @@ export function buildInvoiceData(
   };
 }
 
+const esc = (v: string) =>
+  v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
 export function generateInvoiceHTML(inv: InvoiceData): string {
   const fmt = (n: number) => `₹${n.toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
 
   const itemRows = inv.items.map(item => `
     <tr>
-      <td>${item.name}${item.size ? ` <span style="color:#666;font-size:11px">(${item.size})</span>` : ""}</td>
+      <td>${esc(item.name)}${item.size ? ` <span style="color:#666;font-size:11px">(${esc(item.size)})</span>` : ""}</td>
       <td style="text-align:center">${item.hsnCode}</td>
       <td style="text-align:center">${item.quantity}</td>
       <td style="text-align:right">${fmt(item.unitPrice)}</td>
@@ -250,11 +276,11 @@ export function generateInvoiceHTML(inv: InvoiceData): string {
 <div class="grid">
   <div class="box">
     <h4>Bill To</h4>
-    <strong>${inv.customer.name}</strong><br/>
-    ${inv.customer.address}<br/>
-    ${inv.customer.state} – ${inv.customer.pincode}<br/>
-    📱 ${inv.customer.mobile}
-    ${inv.customer.email ? `<br/>✉ ${inv.customer.email}` : ""}
+    <strong>${esc(inv.customer.name)}</strong><br/>
+    ${esc(inv.customer.address)}<br/>
+    ${esc(inv.customer.state)} – ${inv.customer.pincode}<br/>
+    📱 ${esc(inv.customer.mobile)}
+    ${inv.customer.email ? `<br/>✉ ${esc(inv.customer.email)}` : ""}
   </div>
   <div class="box">
     <h4>Sold By</h4>
@@ -292,6 +318,7 @@ export function generateInvoiceHTML(inv: InvoiceData): string {
          <tr><td>SGST</td><td style="text-align:right">${fmt(inv.totalSGST)}</td></tr>`
     }
     ${inv.discount > 0 ? `<tr><td style="color:#16a34a;">Discount</td><td style="text-align:right; color:#16a34a;">– ${fmt(inv.discount)}</td></tr>` : ""}
+    ${inv.deliveryFee > 0 ? `<tr><td>Delivery charge</td><td style="text-align:right">${fmt(inv.deliveryFee)}</td></tr>` : ""}
     <tr class="grand-total">
       <td>Grand Total</td>
       <td style="text-align:right">${fmt(inv.grandTotal)}</td>
@@ -329,7 +356,7 @@ export async function sendInvoiceWhatsApp(
     `✅ Your order *${orderNumber}* is confirmed!\n\n` +
     `🧾 Invoice No: *${invoiceNumber}*\n` +
     `💳 Amount Paid: *₹${grandTotal.toLocaleString("en-IN")}*\n\n` +
-    `Your GST-compliant invoice has been sent to your email.\n\n` +
+    `You can view your GST invoice in My Orders.\n\n` +
     `Track your order in the BESTA app. Thank you for shopping with us! 🙏`;
 
   try {

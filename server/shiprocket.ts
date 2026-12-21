@@ -122,12 +122,13 @@ export async function checkServiceability(
     return data.data.available_courier_companies.map((c: any) => ({
       courierId: c.courier_company_id,
       courierName: c.courier_name,
-      rate: c.rate,
-      estimatedDays: c.estimated_delivery_days,
+      rate: Number(c.rate) || 0,
+      estimatedDays: Number(c.estimated_delivery_days) || 0,
       cod: c.cod === 1,
     }));
-  } catch {
-    return [];
+  } catch (err) {
+    // Callers fall back to the static delivery table; an outage is not "no couriers".
+    throw new Error(`Shiprocket serviceability check failed: ${(err as Error)?.message ?? err}`);
   }
 }
 

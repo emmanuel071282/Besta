@@ -1,3 +1,4 @@
+import { usePageMeta } from "@/hooks/use-page-meta";
 import { Package, RotateCcw, Clock, ShieldCheck, AlertTriangle, Truck, CheckCircle2, XCircle, HelpCircle } from "lucide-react";
 
 const EXCHANGE_STEPS = [
@@ -53,6 +54,7 @@ const FAQ_ITEMS = [
 ];
 
 export default function ExchangePolicyPage() {
+  usePageMeta({ title: "Returns & Exchange Policy — BESTA", description: "How returns, exchanges and refunds work at BESTA." });
   return (
     <div className="min-h-screen bg-background pt-28 pb-20">
       <div className="container mx-auto px-4 md:px-6 max-w-4xl">
@@ -188,7 +190,7 @@ export default function ExchangePolicyPage() {
           <div className="flex flex-col sm:flex-row gap-4 justify-center text-sm">
             <span className="text-muted-foreground">Email: <span className="text-foreground font-medium">customercare@bestafashion.in</span></span>
             <span className="hidden sm:inline text-muted-foreground/30">|</span>
-            <span className="text-muted-foreground">Call: <span className="text-foreground font-medium">1800-123-BESTA</span></span>
+            <span className="text-muted-foreground">Call: <span className="text-foreground font-medium">+91-9377637787</span></span>
           </div>
         </section>
       </div>

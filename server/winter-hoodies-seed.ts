@@ -8,7 +8,7 @@
  *
  * Creation mirrors POST /api/admin/products: create the product, then set an
  * EAN-13 barcode + per-size barcodes, then add per-size stock rows at the
- * first store returned by storage.getStores().
+ * default store (the first active store, see pickDefaultStoreId).
  *
  * Photos are static files shipped with the app in client/public/products/winter/
  * and served as /products/winter/<slug>.jpg (never base64 in the database).
@@ -22,6 +22,7 @@ import {
   type Store,
   type InsertInventory,
 } from "@shared/schema";
+import { pickDefaultStoreId } from "./default-store";
 
 export const WINTER_HOODIE_SIZES = ["XS", "S", "M", "L", "XL", "XXL"] as const;
 
@@ -90,8 +91,7 @@ export async function seedWinterHoodies(
   hasPhoto: (slug: string) => boolean = () => true,
 ): Promise<{ created: number; skipped: number; waitingForPhoto: number }> {
   const existingNames = new Set((await storage.getProducts()).map((p) => p.name));
-  const stores = await storage.getStores();
-  const defaultStoreId = stores[0]?.id; // same rule as POST /api/admin/products
+  const defaultStoreId = pickDefaultStoreId(await storage.getStores()); // same rule as POST /api/admin/products
 
   let created = 0;
   let skipped = 0;

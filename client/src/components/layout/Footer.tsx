@@ -1,5 +1,6 @@
 import { Link } from "wouter";
-import { MapPin, RotateCcw, ShieldCheck, Truck } from "lucide-react";
+import { BUSINESS } from "@/lib/business";
+import { RotateCcw, ShieldCheck, Truck } from "lucide-react";
 
 export function Footer() {
   return (
@@ -19,9 +20,6 @@ export function Footer() {
             <p className="font-editorial italic text-lg text-primary-foreground/80 max-w-xs leading-snug">
               Fashion that moves fast. Prices that stay honest.
             </p>
-            <div className="flex flex-col gap-3 text-sm text-primary-foreground/60">
-              <Link href="/store-locator" className="flex items-center gap-2 hover:text-white transition-colors"><MapPin className="w-4 h-4" /> Find a BESTA store</Link>
-            </div>
           </div>
 
           <div className="space-y-4">
@@ -51,35 +49,29 @@ export function Footer() {
               </li>
               <li><Link href="/exchange-policy" className="hover:text-white transition-colors">Exchange Policy</Link></li>
               <li><Link href="/orders" className="hover:text-white transition-colors">Track Order</Link></li>
-              <li><Link href="/store-locator" className="hover:text-white transition-colors" data-testid="link-footer-store-locator">Store Locator</Link></li>
-              <li><a href="#" className="hover:text-white transition-colors">Contact Us</a></li>
+              <li><Link href="/shipping-policy" className="hover:text-white transition-colors">Shipping Policy</Link></li>
+              <li><Link href="/contact" className="hover:text-white transition-colors">Contact Us</Link></li>
             </ul>
           </div>
 
           <div className="space-y-4">
-            <h4 className="text-xs uppercase tracking-widest font-semibold text-primary-foreground/80">Newsletter</h4>
-            <p className="text-sm text-primary-foreground/60">Be first to know about new drops and members-only offers.</p>
-            <form className="flex mt-2" onSubmit={(e) => e.preventDefault()}>
-              <input 
-                type="email" 
-                placeholder="Email address" 
-                aria-label="Email address"
-                className="bg-transparent border-b border-primary-foreground/30 px-0 py-2 text-sm w-full focus:outline-none focus:border-primary-foreground transition-colors placeholder:text-primary-foreground/40"
-              />
-              <button className="text-xs uppercase tracking-widest font-semibold ml-4 text-brand hover:text-white transition-colors">
-                Join
-              </button>
-            </form>
+            <h4 className="text-xs uppercase tracking-widest font-semibold text-primary-foreground/80">Contact</h4>
+            <ul className="space-y-3 text-sm text-primary-foreground/60">
+              <li><a href={BUSINESS.phoneHref} className="hover:text-white transition-colors">{BUSINESS.phone}</a></li>
+              <li><a href={`mailto:${BUSINESS.email}`} className="hover:text-white transition-colors break-words">{BUSINESS.email}</a></li>
+              <li>{BUSINESS.hours}</li>
+              <li>Grievance Officer: {BUSINESS.grievanceOfficer}</li>
+            </ul>
           </div>
 
         </div>
         
-        <div className="mt-16 md:mt-24 pt-8 border-t border-primary-foreground/10 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-primary-foreground/40">
-          <p>&copy; {new Date().getFullYear()} Besta Fashion Shopping. All rights reserved.</p>
+        <div className="mt-16 md:mt-24 pt-8 border-t border-primary-foreground/10 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-primary-foreground/60">
+          <p>&copy; {new Date().getFullYear()} {BUSINESS.tradeName}. GSTIN {BUSINESS.gstin}</p>
           <div className="flex gap-6">
             <a href="/privacy" className="hover:text-white transition-colors">Privacy Policy</a>
             <a href="/delete-account" className="hover:text-white transition-colors">Delete Account</a>
-            <a href="#" className="hover:text-white transition-colors">Terms of Service</a>
+            <Link href="/terms" className="hover:text-white transition-colors">Terms of Service</Link>
           </div>
         </div>
       </div>

@@ -16,17 +16,15 @@ interface CartStore {
   removeItem: (productId: number, size?: string) => void;
   updateQuantity: (productId: number, quantity: number, size?: string) => void;
   clearCart: () => void;
-  get cartTotal(): number;
-  get itemCount(): number;
 }
 
 function cartKey(productId: number, size?: string) {
   return `${productId}__${size || ""}`;
 }
 
-export const useCart = create<CartStore>()(
+const useCartStore = create<CartStore>()(
   persist(
-    (set, get) => ({
+    (set) => ({
       items: [],
       isOpen: false,
       
@@ -79,17 +77,6 @@ export const useCart = create<CartStore>()(
       },
       
       clearCart: () => set({ items: [] }),
-      
-      get cartTotal() {
-        return get().items.reduce(
-          (total, item) => total + Number(item.product.price) * item.quantity,
-          0
-        );
-      },
-      
-      get itemCount() {
-        return get().items.reduce((count, item) => count + item.quantity, 0);
-      },
     }),
     {
       name: "fashion-cart-storage",
@@ -97,3 +84,14 @@ export const useCart = create<CartStore>()(
     }
   )
 );
+
+// Totals are worked out on each render. As getters inside the store they were frozen at 0
+// after the first change, and broke loading the saved bag when the page was reloaded.
+export function useCart() {
+  const store = useCartStore();
+  return {
+    ...store,
+    cartTotal: store.items.reduce((total, item) => total + Number(item.product.price) * item.quantity, 0),
+    itemCount: store.items.reduce((count, item) => count + item.quantity, 0),
+  };
+}

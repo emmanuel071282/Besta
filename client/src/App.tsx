@@ -1,4 +1,4 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, Redirect } from "wouter";
 import { lazy, Suspense } from "react";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -20,15 +20,15 @@ const WishlistPage = lazy(() => import("@/pages/WishlistPage"));
 const CheckoutPage = lazy(() => import("@/pages/CheckoutPage"));
 const ExchangePolicyPage = lazy(() => import("@/pages/ExchangePolicyPage"));
 const PrivacyPolicyPage = lazy(() => import("@/pages/PrivacyPolicyPage"));
+const ContactPage = lazy(() => import("@/pages/ContactPage"));
+const ShippingPolicyPage = lazy(() => import("@/pages/ShippingPolicyPage"));
+const TermsPage = lazy(() => import("@/pages/TermsPage"));
 const DeleteAccountPage = lazy(() => import("@/pages/DeleteAccountPage"));
 const LoginPage = lazy(() => import("@/pages/LoginPage"));
 const RegisterPage = lazy(() => import("@/pages/RegisterPage"));
 const AccountPage = lazy(() => import("@/pages/AccountPage"));
 const MyOrdersPage = lazy(() => import("@/pages/MyOrdersPage"));
 const OrderDetailPage = lazy(() => import("@/pages/OrderDetailPage"));
-const SizeProfilePage = lazy(() => import("@/pages/SizeProfilePage"));
-const VisualSearchPage = lazy(() => import("@/pages/VisualSearchPage"));
-const StoreLocatorPage = lazy(() => import("@/pages/StoreLocatorPage"));
 
 // Admin pages — lazy loaded as a separate group
 const DashboardPage = lazy(() => import("@/pages/admin/DashboardPage"));
@@ -57,16 +57,20 @@ function StorefrontRouter() {
             <Route path="/checkout" component={CheckoutPage} />
             <Route path="/exchange-policy" component={ExchangePolicyPage} />
             <Route path="/privacy" component={PrivacyPolicyPage} />
+            <Route path="/contact" component={ContactPage} />
+            <Route path="/shipping-policy" component={ShippingPolicyPage} />
+            <Route path="/terms" component={TermsPage} />
             <Route path="/delete-account" component={DeleteAccountPage} />
             <Route path="/login" component={LoginPage} />
             <Route path="/register" component={RegisterPage} />
             <Route path="/account" component={AccountPage} />
             <Route path="/orders" component={MyOrdersPage} />
             <Route path="/orders/:id" component={OrderDetailPage} />
-            <Route path="/account/size-profile" component={SizeProfilePage} />
-            <Route path="/visual-search" component={VisualSearchPage} />
-            <Route path="/store-locator" component={StoreLocatorPage} />
-            <Route component={NotFound} />
+            {/* These two pages have no working server behind them yet. */}
+            <Route path="/account/size-profile">{() => <Redirect to="/account" />}</Route>
+            <Route path="/visual-search">{() => <Redirect to="/" />}</Route>
+            <Route path="/store-locator">{() => <Redirect to="/" />}</Route>
+            <Route>{() => <NotFound />}</Route>
           </Switch>
         </Suspense>
       </main>
