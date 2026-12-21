@@ -73,6 +73,7 @@ export function ProductCard({ product }: ProductCardProps) {
           width={400} height={533}
           className="object-cover w-full h-full img-hover-zoom"
           loading="lazy"
+          decoding="async"
         />
 
         {product.badge && (
@@ -163,7 +164,7 @@ export function ProductCard({ product }: ProductCardProps) {
           {product.subcategory || product.category}
         </p>
         <h3 className="font-medium text-sm text-foreground leading-snug line-clamp-1 group-hover:underline underline-offset-4">{product.name}</h3>
-        <span data-testid={`text-price-${product.id}`} className="block font-semibold text-[15px]">₹{Number(product.price).toLocaleString('en-IN')}</span>
+        <span data-testid={`text-price-${product.id}`} className="block font-bold text-base md:text-lg tracking-tight pt-0.5">₹{Number(product.price).toLocaleString('en-IN')}</span>
         {colors.length > 0 && (
           <div className="pt-1.5" onClick={(e) => e.stopPropagation()}>
             <ColorSwatches

@@ -1,4 +1,5 @@
 import type { Express, Request, Response, NextFunction } from "express";
+import { externalizeProductImages } from "./inline-images";
 import type { Server } from "http";
 import { storage, type IStorage } from "./storage";
 import { api } from "@shared/routes";
@@ -561,6 +562,7 @@ export async function registerRoutes(
       if (!parsed.success) {
         return res.status(400).json({ message: parsed.error.issues[0].message });
       }
+      await externalizeProductImages(parsed.data);
       const product = await storage.createProduct(parsed.data);
       const barcode = generateEAN13Barcode(product.id);
       const sizeBarcodes = generateSizeBarcodes(barcode, (parsed.data.sizes as string[]) || []);
@@ -609,6 +611,7 @@ export async function registerRoutes(
         const sizes: string[] = "sizes" in patch ? (patch.sizes || []) : ((existing?.sizes as string[]) || []);
         patch.sizeBarcodes = generateSizeBarcodes(parentBarcode, sizes);
       }
+      await externalizeProductImages(patch);
       const updated = await storage.updateProduct(id, patch);
       if (!updated) return res.status(404).json({ message: "Product not found" });
       res.json(updated);

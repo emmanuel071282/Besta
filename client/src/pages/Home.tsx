@@ -8,7 +8,7 @@ type Shortcut = { label: string; href: string; image?: string; tint?: string; in
 const SHORTCUTS: Shortcut[] = [
   { label: "Cord Sets", href: "/category/Ladies?sub=Cord+Sets", image: "/products/cordset-01-red-embroidered.jpeg" },
   { label: "Hoodies", href: "/category/Ladies?sub=Sweatshirts", image: "/products/winter/relaxed-terry-hoodie-sage-green.jpg" },
-  { label: "Jewellery", href: "/category/Accessories?sub=Jewellery", image: "/products/jewel-04-teardrop.png" },
+  { label: "Jewellery", href: "/category/Accessories?sub=Jewellery", image: "/products/jewel-04-teardrop.jpg" },
   { label: "Ladies", href: "/category/Ladies", image: "/products/cordset-06-pink-floral.jpeg" },
   { label: "Mens", href: "/category/Mens", tint: "bg-[#e7ecef]", initial: "M" },
   { label: "Kids", href: "/category/Kids", tint: "bg-[#f6ead9]", initial: "K" },
@@ -80,15 +80,19 @@ export default function Home() {
                 src="/products/cordset-07-mustard-anarkali.jpeg"
                 alt="Mustard embroidered anarkali cord set"
                 width={800} height={1067}
+                fetchPriority="high"
                 className="absolute inset-0 w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
               />
-              <span className="hidden md:inline-flex absolute left-5 bottom-5 bg-background/95 px-4 py-2.5 text-xs font-semibold uppercase tracking-widest items-center gap-2">
-                Cord sets from <span className="text-brand">₹899</span>
+              <span className="hidden md:inline-flex absolute left-5 bottom-5 bg-background/95 px-5 py-3 text-xs font-semibold uppercase tracking-widest items-center gap-3">
+                Cord sets from <span className="text-brand text-2xl font-bold tracking-tight normal-case">₹899</span>
               </span>
               {/* Mobile overlay copy */}
               <div className="md:hidden absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
               <div className="md:hidden absolute inset-x-0 bottom-0 p-6 text-white">
                 <span className="text-[10px] uppercase tracking-[0.35em] font-semibold text-white/85 block mb-3">New season · Just dropped</span>
+                <span className="inline-flex items-center gap-2 bg-white text-black px-3 py-1.5 mb-4 text-[11px] font-semibold uppercase tracking-widest">
+                  Cord sets from <span className="text-brand text-lg font-bold tracking-tight">₹899</span>
+                </span>
                 <h1 className="font-editorial text-[2.6rem] leading-[1.02] font-semibold mb-3">
                   Fashion that moves fast.
                   <span className="block italic font-medium text-white/80">Prices that stay honest.</span>
@@ -98,12 +102,12 @@ export default function Home() {
             <div className="hidden md:grid col-span-2 grid-rows-2 gap-2">
               <Link href="/category/Accessories?sub=Jewellery" className="relative overflow-hidden group">
                 <img
-                  src="/products/jewel-02-square-stud-model.png"
+                  src="/products/jewel-02-square-stud-model.jpg"
                   alt="Gold square stud earrings"
                   className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
                 />
-                <span className="absolute left-4 bottom-4 bg-background/95 px-3 py-2 text-[11px] font-semibold uppercase tracking-widest">
-                  Jewellery · <span className="text-brand">₹299</span>
+                <span className="absolute left-4 bottom-4 bg-background/95 px-4 py-2.5 text-xs font-semibold uppercase tracking-widest inline-flex items-center gap-2">
+                  Jewellery <span className="text-brand text-xl font-bold tracking-tight">₹299</span>
                 </span>
               </Link>
               <Link href="/category/Ladies?sub=Sweatshirts" className="relative overflow-hidden group bg-[#e9e6e1]">
@@ -112,8 +116,8 @@ export default function Home() {
                   alt="Wine cropped zip-up fleece hoodie"
                   className="absolute inset-0 w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
                 />
-                <span className="absolute left-4 bottom-4 bg-background/95 px-3 py-2 text-[11px] font-semibold uppercase tracking-widest">
-                  Hoodies · <span className="text-brand">₹599</span>
+                <span className="absolute left-4 bottom-4 bg-background/95 px-4 py-2.5 text-xs font-semibold uppercase tracking-widest inline-flex items-center gap-2">
+                  Hoodies <span className="text-brand text-xl font-bold tracking-tight">₹599</span>
                 </span>
               </Link>
             </div>
@@ -165,7 +169,7 @@ export default function Home() {
             },
             {
               href: "/category/Accessories?sub=Jewellery",
-              img: "/products/jewel-05-teardrop-model.png",
+              img: "/products/jewel-05-teardrop-model.jpg",
               pos: "object-center",
               tag: "New drop · Accessories",
               title: "Gold Statement Jewellery",
