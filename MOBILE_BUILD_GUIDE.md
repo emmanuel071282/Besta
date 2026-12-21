@@ -107,25 +107,33 @@ Replace files in: `ios/App/App/Assets.xcassets/AppIcon.appiconset/`
 
 ## Step 6A: Build & Publish Android
 
-### Open in Android Studio
-```bash
-npx cap open android
-```
+The `android/` project is committed and `capacitor.config.ts` points the app at
+https://bestafashion.in, so website changes reach app users without a new release.
+A new release is only needed when `android/` or `capacitor.config.ts` changes.
 
-### Generate Signed APK/AAB
-1. In Android Studio: **Build → Generate Signed Bundle/APK**
-2. Choose **Android App Bundle (AAB)** for Play Store
-3. Create a new keystore or use existing one
-4. Build the release AAB
+### Build the signed App Bundle (no Android Studio needed)
+1. One time: add the four `ANDROID_UPLOAD_*` secrets under
+   **GitHub → Settings → Secrets and variables → Actions** (values are in the
+   project's private `android-signing/github-secrets.txt`).
+2. GitHub → **Actions → Android release (Google Play) → Run workflow** on `production`
+   (it also runs on its own when `android/` changes on `production`).
+3. Download the `.aab` from the finished run's **Artifacts**.
+
+The upload key's SHA-256 fingerprint is
+`D0:44:FF:2C:B6:C7:C3:AE:B7:5D:19:9D:C0:CD:47:19:E3:29:A8:6D:54:9F:60:FB:D0:B0:A0:95:95:D1:31:4B`.
+Google re-signs the app with its own key (Play App Signing), so a lost upload key can be
+reset from Play Console.
 
 ### Upload to Play Store
 1. Go to [Google Play Console](https://play.google.com/console/)
 2. Create a new app → Fill in details (title, description, category: Shopping)
-3. Upload the AAB under **Production → Create new release**
-4. Add screenshots (phone + tablet), feature graphic (1024x500)
-5. Complete the content rating questionnaire
-6. Set pricing (free) and distribution (India + worldwide)
-7. Submit for review (usually 1-3 days)
+3. Privacy policy URL: `https://bestafashion.in/privacy`; account deletion URL:
+   `https://bestafashion.in/delete-account` (also reachable in-app from My Account)
+4. Upload the AAB to a testing track first, then **Production → Create new release**
+5. Add screenshots (phone), the 512×512 icon and the 1024×500 feature graphic
+6. Complete the content rating, data safety and target audience forms
+7. Set pricing (free) and distribution (India)
+8. Submit for review (usually 1-7 days)
 
 ### Play Store Listing Details
 - **App name:** BESTA - Fashion Shopping

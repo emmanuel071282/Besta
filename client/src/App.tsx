@@ -19,6 +19,8 @@ const ProductPage = lazy(() => import("@/pages/ProductPage"));
 const WishlistPage = lazy(() => import("@/pages/WishlistPage"));
 const CheckoutPage = lazy(() => import("@/pages/CheckoutPage"));
 const ExchangePolicyPage = lazy(() => import("@/pages/ExchangePolicyPage"));
+const PrivacyPolicyPage = lazy(() => import("@/pages/PrivacyPolicyPage"));
+const DeleteAccountPage = lazy(() => import("@/pages/DeleteAccountPage"));
 const LoginPage = lazy(() => import("@/pages/LoginPage"));
 const RegisterPage = lazy(() => import("@/pages/RegisterPage"));
 const AccountPage = lazy(() => import("@/pages/AccountPage"));
@@ -54,6 +56,8 @@ function StorefrontRouter() {
             <Route path="/wishlist" component={WishlistPage} />
             <Route path="/checkout" component={CheckoutPage} />
             <Route path="/exchange-policy" component={ExchangePolicyPage} />
+            <Route path="/privacy" component={PrivacyPolicyPage} />
+            <Route path="/delete-account" component={DeleteAccountPage} />
             <Route path="/login" component={LoginPage} />
             <Route path="/register" component={RegisterPage} />
             <Route path="/account" component={AccountPage} />

@@ -1,0 +1,82 @@
+name: Android release (Google Play)
+
+# Run by hand from the Actions tab. Produces a signed .aab to upload to Play Console.
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Version shown to users, e.g. 1.0.0"
+        required: true
+        default: "1.0.0"
+  # Also builds automatically when the Android app itself changes on production.
+  push:
+    branches: [production]
+    paths:
+      - "android/**"
+      - "capacitor.config.ts"
+      - ".github/workflows/android-release.yml"
+  # Pull requests only check that the app builds; they don't need the upload key.
+  pull_request:
+    paths:
+      - "android/**"
+      - "capacitor.config.ts"
+      - ".github/workflows/android-release.yml"
+
+env:
+  VERSION_NAME: ${{ inputs.version_name || '1.0.0' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install and build web app
+        run: |
+          npm ci
+          npm run build
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Restore upload key
+        if: github.event_name != 'pull_request'
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::The ANDROID_UPLOAD_* secrets are not set in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          echo "BESTA_UPLOAD_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+
+      - name: Build signed App Bundle
+        working-directory: android
+        env:
+          BESTA_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
+          BESTA_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          BESTA_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          # Every upload to Play needs a higher number; the run number always goes up.
+          BESTA_VERSION_CODE: ${{ github.run_number }}
+          BESTA_VERSION_NAME: ${{ env.VERSION_NAME }}
+        run: |
+          chmod +x gradlew
+          ./gradlew bundleRelease --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: besta-${{ env.VERSION_NAME }}-${{ github.run_number }}-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error

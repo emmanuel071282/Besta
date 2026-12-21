@@ -6,6 +6,10 @@ const config: CapacitorConfig = {
   webDir: 'dist/public',
   server: {
     androidScheme: 'https',
+    // The app loads the live store, so website updates reach app users
+    // without a new Play Store release.
+    url: 'https://bestafashion.in',
+    cleartext: false,
   },
   plugins: {
     SplashScreen: {

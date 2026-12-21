@@ -205,6 +205,24 @@ export default function AccountPage() {
             )}
             <span className="text-sm font-semibold text-red-600 dark:text-red-400 uppercase tracking-wider">Sign Out</span>
           </button>
+          <Link
+            href="/delete-account"
+            data-testid="link-delete-account"
+            className="w-full px-5 py-4 flex items-center gap-4 hover:bg-secondary transition-colors border-t border-border"
+          >
+            <FileText className="w-4 h-4 text-muted-foreground" />
+            <span className="flex-1 text-sm text-muted-foreground">Delete my account</span>
+            <ChevronRight className="w-4 h-4 text-muted-foreground" />
+          </Link>
+          <Link
+            href="/privacy"
+            data-testid="link-privacy"
+            className="w-full px-5 py-4 flex items-center gap-4 hover:bg-secondary transition-colors border-t border-border"
+          >
+            <ShieldCheck className="w-4 h-4 text-muted-foreground" />
+            <span className="flex-1 text-sm text-muted-foreground">Privacy policy</span>
+            <ChevronRight className="w-4 h-4 text-muted-foreground" />
+          </Link>
         </div>
 
         <p className="text-center text-xs text-muted-foreground pt-2">
