@@ -35,7 +35,7 @@ const SYSTEM_PROMPT = `You are BESTA's visual-search analyst. Look at the image 
 
 BESTA CATEGORIES: ${CATEGORIES.join(", ")}.
 BESTA SUBCATEGORIES include (use the most appropriate label, even if not in this list):
-- Mens: T-Shirts, Muscle Tees, Shirts, Trousers, Jeans, Jackets, Kurtas, Joggers, Track Pants, Hoodies, Watches, Belts, Wallets, Sunglasses, Sneakers, Formal Shoes, Sandals, Loafers
+- Mens: T-Shirts, Shirts, Trousers, Jeans, Jackets, Kurtas, Joggers, Track Pants, Hoodies, Watches, Belts, Wallets, Sunglasses, Sneakers, Formal Shoes, Sandals, Loafers
 - Ladies: Tops, Dresses, Jeans, Skirts, Jackets, Cord Sets, Kurtas, Kurta Sets, Lehengas, Nightdresses, Pyjama Sets, Bras, Lingerie Sets, Heels, Flats, Sneakers
 - Kids: T-Shirts, Shirts, Jeans, Shorts, Dresses, Tops, Rompers, Onesies, Sets, Sleepsuits
 - Accessories: Watches, Bags, Belts, Sunglasses, Jewellery, Scarves
