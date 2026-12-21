@@ -1,4 +1,4 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, Redirect } from "wouter";
 import { lazy, Suspense } from "react";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -26,7 +26,6 @@ const MyOrdersPage = lazy(() => import("@/pages/MyOrdersPage"));
 const OrderDetailPage = lazy(() => import("@/pages/OrderDetailPage"));
 const SizeProfilePage = lazy(() => import("@/pages/SizeProfilePage"));
 const VisualSearchPage = lazy(() => import("@/pages/VisualSearchPage"));
-const StoreLocatorPage = lazy(() => import("@/pages/StoreLocatorPage"));
 
 // Admin pages — lazy loaded as a separate group
 const DashboardPage = lazy(() => import("@/pages/admin/DashboardPage"));
@@ -61,7 +60,7 @@ function StorefrontRouter() {
             <Route path="/orders/:id" component={OrderDetailPage} />
             <Route path="/account/size-profile" component={SizeProfilePage} />
             <Route path="/visual-search" component={VisualSearchPage} />
-            <Route path="/store-locator" component={StoreLocatorPage} />
+            <Route path="/store-locator">{() => <Redirect to="/" />}</Route>
             <Route component={NotFound} />
           </Switch>
         </Suspense>

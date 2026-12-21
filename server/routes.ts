@@ -1399,13 +1399,8 @@ export async function registerRoutes(
       return res.status(404).json({ message: "Order not found" });
     }
 
-    let store = null;
-    if (order.fulfilledFromStoreId) {
-      store = await storage.getStore(order.fulfilledFromStoreId);
-    }
-
+    // Customers never see which store or warehouse ships their order.
     res.json({
-      fulfilledFromStore: store ? { name: store.name, city: store.city, state: store.state } : null,
       shiprocketOrderId: order.shiprocketOrderId,
       awbNumber: order.awbNumber,
       courierName: order.courierName,

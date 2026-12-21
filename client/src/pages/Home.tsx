@@ -1,7 +1,7 @@
 import { Link } from "wouter";
 import { useProducts } from "@/hooks/use-products";
 import { ProductCard, ProductCardSkeleton } from "@/components/product/ProductCard";
-import { ArrowRight, Sparkles, IndianRupee, RotateCcw, Store } from "lucide-react";
+import { ArrowRight, Sparkles, IndianRupee, RotateCcw, ShieldCheck } from "lucide-react";
 
 type Shortcut = { label: string; href: string; image?: string; tint?: string; initial?: string };
 
@@ -20,7 +20,7 @@ const PROMISES = [
   { icon: Sparkles, title: "New drops every week", text: "Fresh styles land every week, so there's always something new." },
   { icon: IndianRupee, title: "Honest prices", text: "Trend-right fashion without the big-brand mark-up." },
   { icon: RotateCcw, title: "15-day easy returns", text: "Free doorstep pickup if something doesn't work out." },
-  { icon: Store, title: "Online & in store", text: "Shop here or try it on at a BESTA store near you." },
+  { icon: ShieldCheck, title: "Secure checkout", text: "Pay safely by UPI, card, net banking or wallet." },
 ];
 
 function SectionHeader({ eyebrow, title, href, linkLabel = "View all" }: { eyebrow: string; title: string; href?: string; linkLabel?: string }) {

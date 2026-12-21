@@ -4,7 +4,6 @@ const MESSAGES = [
   { text: "New drops every week", href: "/category/Ladies" },
   { text: "15-day easy returns & exchange", href: "/exchange-policy" },
   { text: "Free doorstep return pickup", href: "/exchange-policy" },
-  { text: "Shop online or at a BESTA store near you", href: "/store-locator" },
 ];
 
 /**

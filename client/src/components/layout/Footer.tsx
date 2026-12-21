@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { MapPin, RotateCcw, ShieldCheck, Truck } from "lucide-react";
+import { RotateCcw, ShieldCheck, Truck } from "lucide-react";
 
 export function Footer() {
   return (
@@ -19,9 +19,6 @@ export function Footer() {
             <p className="font-editorial italic text-lg text-primary-foreground/80 max-w-xs leading-snug">
               Fashion that moves fast. Prices that stay honest.
             </p>
-            <div className="flex flex-col gap-3 text-sm text-primary-foreground/60">
-              <Link href="/store-locator" className="flex items-center gap-2 hover:text-white transition-colors"><MapPin className="w-4 h-4" /> Find a BESTA store</Link>
-            </div>
           </div>
 
           <div className="space-y-4">
@@ -51,7 +48,6 @@ export function Footer() {
               </li>
               <li><Link href="/exchange-policy" className="hover:text-white transition-colors">Exchange Policy</Link></li>
               <li><Link href="/orders" className="hover:text-white transition-colors">Track Order</Link></li>
-              <li><Link href="/store-locator" className="hover:text-white transition-colors" data-testid="link-footer-store-locator">Store Locator</Link></li>
               <li><a href="#" className="hover:text-white transition-colors">Contact Us</a></li>
             </ul>
           </div>
