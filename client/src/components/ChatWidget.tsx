@@ -41,7 +41,8 @@ const RETURN_REASONS = [
 
 const POLICY_TEXT = `BESTA Return & Exchange Policy:
 
-• Items can be returned or exchanged within 15 days of delivery.
+• Returns: within 10 days of delivery.
+• Exchanges: within 30 days of delivery.
 • Items must be unused, unwashed, and have all original tags attached.
 • Sale items can be returned too. The refund is the amount you paid.
 • Refunds are processed within 7 working days after the quality check, to the original payment method.

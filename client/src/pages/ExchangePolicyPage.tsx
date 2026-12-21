@@ -20,7 +20,7 @@ const NON_RETURNABLE = [
 const EXCHANGE_CONDITIONS = [
   { icon: CheckCircle2, text: "Item must be unused, unwashed, and in original condition with all tags attached" },
   { icon: CheckCircle2, text: "Original packaging, brand tags, price tags must be intact" },
-  { icon: CheckCircle2, text: "Return/exchange request must be raised within the return window" },
+  { icon: CheckCircle2, text: "Return requests must be raised within 10 days of delivery, and exchange requests within 30 days" },
   { icon: CheckCircle2, text: "Item should not be altered, ironed, or have any stains/damage" },
   { icon: CheckCircle2, text: "Free gift items must be returned along with the main product" },
 ];
@@ -32,7 +32,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Can I exchange for a different size?",
-    a: "Yes, you can exchange for a different size of the same product, subject to availability. If the desired size is unavailable, you will receive a full refund.",
+    a: "Yes, you can exchange for a different size of the same product, subject to availability. Exchange requests can be raised within 30 days of delivery. If the desired size is unavailable, you will receive a full refund.",
   },
   {
     q: "What if I received a damaged or defective item?",
@@ -40,7 +40,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Is there a pickup charge for returns?",
-    a: "No, return pickup is completely free for all eligible items within the return window.",
+    a: "No, return pickup is completely free for all eligible items within the return or exchange window.",
   },
   {
     q: "Can I return items bought during a sale?",
@@ -66,10 +66,16 @@ export default function ExchangePolicyPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-16">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
+          <div className="border border-border p-6 flex flex-col items-center text-center" data-testid="card-exchange-window">
+            <Package className="w-8 h-8 mb-4 text-foreground" />
+            <span className="text-3xl font-display font-bold tracking-tighter mb-1">30 Days</span>
+            <span className="text-xs uppercase tracking-widest text-muted-foreground font-semibold">Exchange Window</span>
+            <p className="text-sm text-muted-foreground mt-2">From the date of delivery for most items</p>
+          </div>
           <div className="border border-border p-6 flex flex-col items-center text-center" data-testid="card-return-window">
             <Clock className="w-8 h-8 mb-4 text-foreground" />
-            <span className="text-3xl font-display font-bold tracking-tighter mb-1">15 Days</span>
+            <span className="text-3xl font-display font-bold tracking-tighter mb-1">10 Days</span>
             <span className="text-xs uppercase tracking-widest text-muted-foreground font-semibold">Return Window</span>
             <p className="text-sm text-muted-foreground mt-2">From the date of delivery for most items</p>
           </div>
