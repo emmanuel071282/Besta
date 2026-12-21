@@ -6,7 +6,7 @@ import { z } from "zod";
 import crypto from "crypto";
 import { registerSchema, loginSchema, ORDER_STATUSES, getSizesForProduct, otpVerifications, insertProductSchema, generateEAN13Barcode, generateSizeBarcodes, wishlists, reviews, products } from "@shared/schema";
 import bcrypt from "bcryptjs";
-import { sendSms, sendWhatsApp } from "./sms";
+import { sendSms, sendWhatsApp, verifyEnabled, sendVerifyCode, checkVerifyCode } from "./sms";
 import { processStylistMessage, getDemoResponse, isAIStylistConfigured } from "./ai-stylist";
 import { seedDemoCatalogue } from "./demo-catalogue";
 import { db } from "./db";
@@ -120,10 +120,16 @@ export async function registerRoutes(
         return res.status(409).json({ message: "An account with this mobile number already exists" });
       }
 
-      const otp = generateOtp();
-      await saveOtp(mobile, otp, "registration");
-
-      const result = await sendSms(mobile, `Your BESTA registration OTP is ${otp}. Valid for 5 minutes. Do not share this code.`);
+      let result: { delivered: boolean };
+      if (verifyEnabled) {
+        // Twilio Verify generates and checks the code; we only keep a marker row.
+        await saveOtp(mobile, "VERIFY", "registration");
+        result = await sendVerifyCode(mobile);
+      } else {
+        const otp = generateOtp();
+        await saveOtp(mobile, otp, "registration");
+        result = await sendSms(mobile, `Your BESTA registration OTP is ${otp}. Valid for 5 minutes. Do not share this code.`);
+      }
 
       if (!result.delivered) {
         await deleteOtp(mobile, "registration");
@@ -157,7 +163,8 @@ export async function registerRoutes(
         await deleteOtp(mobile, "registration");
         return res.status(400).json({ message: "OTP has expired. Please request a new one." });
       }
-      if (stored.otp !== otp) {
+      const otpOk = stored.otp === "VERIFY" ? await checkVerifyCode(mobile, otp) : stored.otp === otp;
+      if (!otpOk) {
         return res.status(401).json({ message: "Invalid OTP. Please try again." });
       }
 
@@ -243,10 +250,16 @@ export async function registerRoutes(
         return res.status(404).json({ message: "No account found with this mobile number" });
       }
 
-      const otp = generateOtp();
-      await saveOtp(mobile, otp, "login");
-
-      const result = await sendSms(mobile, `Your BESTA login OTP is ${otp}. Valid for 5 minutes. Do not share this code.`);
+      let result: { delivered: boolean };
+      if (verifyEnabled) {
+        // Twilio Verify generates and checks the code; we only keep a marker row.
+        await saveOtp(mobile, "VERIFY", "login");
+        result = await sendVerifyCode(mobile);
+      } else {
+        const otp = generateOtp();
+        await saveOtp(mobile, otp, "login");
+        result = await sendSms(mobile, `Your BESTA login OTP is ${otp}. Valid for 5 minutes. Do not share this code.`);
+      }
 
       if (!result.delivered) {
         await deleteOtp(mobile, "login");
@@ -280,7 +293,8 @@ export async function registerRoutes(
         await deleteOtp(mobile, "login");
         return res.status(400).json({ message: "OTP has expired. Please request a new one." });
       }
-      if (stored.otp !== otp) {
+      const otpOk = stored.otp === "VERIFY" ? await checkVerifyCode(mobile, otp) : stored.otp === otp;
+      if (!otpOk) {
         return res.status(401).json({ message: "Invalid OTP. Please try again." });
       }
 

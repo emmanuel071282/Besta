@@ -91,3 +91,41 @@ export async function sendWhatsAppMedia(
     return { simulated: true, error: err?.message };
   }
 }
+
+// ---------------------------------------------------------------------------
+// Login / registration codes via Twilio Verify (no own sending number needed;
+// Twilio handles Indian SMS rules). Enabled when TWILIO_VERIFY_SERVICE_SID is set.
+// ---------------------------------------------------------------------------
+const verifyServiceSid = process.env.TWILIO_VERIFY_SERVICE_SID;
+export const verifyEnabled = !!(accountSid && authToken && verifyServiceSid);
+
+export async function sendVerifyCode(to: string): Promise<{ delivered: boolean; error?: string }> {
+  if (!verifyEnabled) return { delivered: false, error: "Twilio Verify not configured" };
+  try {
+    const client = twilio(accountSid, authToken);
+    const v = await client.verify.v2.services(verifyServiceSid!).verifications.create({
+      to: `+91${to}`,
+      channel: "sms",
+    });
+    console.log(`[VERIFY] Code sent to +91${to} — status: ${v.status}`);
+    return { delivered: true };
+  } catch (err: any) {
+    console.error(`[VERIFY ERROR] Failed for +91${to}:`, err?.message || err, `code: ${err?.code}`);
+    return { delivered: false, error: err?.message };
+  }
+}
+
+export async function checkVerifyCode(to: string, code: string): Promise<boolean> {
+  if (!verifyEnabled) return false;
+  try {
+    const client = twilio(accountSid, authToken);
+    const check = await client.verify.v2.services(verifyServiceSid!).verificationChecks.create({
+      to: `+91${to}`,
+      code,
+    });
+    return check.status === "approved";
+  } catch (err: any) {
+    console.error(`[VERIFY ERROR] Check failed for +91${to}:`, err?.message || err, `code: ${err?.code}`);
+    return false;
+  }
+}
