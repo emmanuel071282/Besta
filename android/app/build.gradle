@@ -23,9 +23,10 @@ android {
             def ks = System.getenv("BESTA_UPLOAD_KEYSTORE")
             if (ks) {
                 storeFile file(ks)
-                storePassword System.getenv("BESTA_UPLOAD_STORE_PASSWORD")
-                keyAlias System.getenv("BESTA_UPLOAD_KEY_ALIAS")
-                keyPassword System.getenv("BESTA_UPLOAD_KEY_PASSWORD")
+                // trim(): values pasted into GitHub secrets often carry a trailing newline.
+                storePassword System.getenv("BESTA_UPLOAD_STORE_PASSWORD")?.trim()
+                keyAlias System.getenv("BESTA_UPLOAD_KEY_ALIAS")?.trim()
+                keyPassword System.getenv("BESTA_UPLOAD_KEY_PASSWORD")?.trim()
             }
         }
     }
