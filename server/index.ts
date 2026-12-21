@@ -183,6 +183,14 @@ app.use((req, res, next) => {
     console.error("orphan-inventory cleanup error:", err);
   }
 
+  // Move base64 photos out of the products table (they made /api/products megabytes big).
+  try {
+    const { migrateInlineProductImages } = await import("./inline-images");
+    await migrateInlineProductImages(log);
+  } catch (err) {
+    console.error("inline image migration error:", err);
+  }
+
   // Self-heal stale /uploads/* image URLs: when a product points to a file that
   // no longer exists on disk (e.g. it was re-uploaded with a new timestamp),
   // remap to the current file with the same slug prefix.

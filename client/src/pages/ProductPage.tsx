@@ -168,7 +168,7 @@ export default function ProductPage() {
                   {product.name}
                 </h1>
                 
-                <p className="text-2xl font-semibold mb-8" data-testid="text-product-price">
+                <p className="text-3xl font-bold tracking-tight mb-8" data-testid="text-product-price">
                   ₹{Number(product.price).toLocaleString('en-IN')}
                 </p>
 
