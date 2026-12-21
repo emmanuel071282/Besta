@@ -43,6 +43,7 @@ export default function AdminSupportPage() {
     all: requests.length,
     return: requests.filter(r => r.type === "return").length,
     exchange: requests.filter(r => r.type === "exchange").length,
+    account_deletion: requests.filter(r => r.type === "account_deletion").length,
     pending: requests.filter(r => r.status === "pending").length,
     processing: requests.filter(r => r.status === "processing").length,
     resolved: requests.filter(r => r.status === "resolved").length,
@@ -77,6 +78,7 @@ export default function AdminSupportPage() {
             { key: "resolved", label: "Resolved", count: counts.resolved, color: "bg-green-100 text-green-700" },
             { key: "return", label: "Returns", count: counts.return, color: "bg-orange-100 text-orange-700" },
             { key: "exchange", label: "Exchanges", count: counts.exchange, color: "bg-purple-100 text-purple-700" },
+            { key: "account_deletion", label: "Delete account", count: counts.account_deletion, color: "bg-red-100 text-red-700" },
           ].map(tab => (
             <button
               key={tab.key}
@@ -112,10 +114,10 @@ export default function AdminSupportPage() {
                         {req.status.charAt(0).toUpperCase() + req.status.slice(1)}
                       </span>
                       <span className={`text-xs px-2 py-0.5 rounded-full font-medium flex items-center gap-1 ${
-                        req.type === "return" ? "bg-orange-100 text-orange-700" : "bg-purple-100 text-purple-700"
+                        req.type === "return" ? "bg-orange-100 text-orange-700" : req.type === "account_deletion" ? "bg-red-100 text-red-700" : "bg-purple-100 text-purple-700"
                       }`}>
-                        {req.type === "return" ? <Package className="w-3 h-3" /> : <ArrowLeftRight className="w-3 h-3" />}
-                        {req.type.charAt(0).toUpperCase() + req.type.slice(1)}
+                        {req.type === "return" ? <Package className="w-3 h-3" /> : req.type === "account_deletion" ? null : <ArrowLeftRight className="w-3 h-3" />}
+                        {req.type === "account_deletion" ? "Delete account" : req.type.charAt(0).toUpperCase() + req.type.slice(1)}
                       </span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-sm text-gray-600">

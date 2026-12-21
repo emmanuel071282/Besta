@@ -373,6 +373,39 @@ export async function registerRoutes(
     }
   });
 
+  // Account deletion request (required by Google Play). Logged-in users are
+  // matched by session; others give the mobile number on their account.
+  app.post("/api/account/delete-request", async (req, res) => {
+    try {
+      const schema = z.object({
+        mobile: z.string().regex(/^[6-9]\d{9}$/, "Enter the 10-digit mobile number on your account").optional(),
+        reason: z.string().max(500).optional().default(""),
+      });
+      const parsed = schema.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0].message });
+      let mobile = parsed.data.mobile;
+      if (req.session.userId) {
+        const user = await storage.getUserById(req.session.userId);
+        if (user) mobile = user.mobile;
+      }
+      if (!mobile) return res.status(400).json({ message: "Enter the 10-digit mobile number on your account" });
+      const ticketNumber = `DEL-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
+      const request = await storage.createSupportRequest({
+        ticketNumber,
+        mobile,
+        type: "account_deletion",
+        orderNumber: "-",
+        itemDescription: "Delete account and personal data",
+        reason: parsed.data.reason || "Customer asked to delete their account",
+        extraDetails: req.session.userId ? "Requested while signed in" : "Requested from the website form",
+      });
+      res.json({ ticketNumber: request.ticketNumber });
+    } catch (error) {
+      console.error("Account deletion request error:", error);
+      res.status(500).json({ message: "Failed to submit request. Please try again." });
+    }
+  });
+
   app.get("/api/admin/support-requests", requireAdmin, async (_req, res) => {
     const requests = await storage.getSupportRequests();
     res.json(requests);
