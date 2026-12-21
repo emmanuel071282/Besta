@@ -1,283 +1,255 @@
 import { Link } from "wouter";
 import { useProducts } from "@/hooks/use-products";
 import { ProductCard, ProductCardSkeleton } from "@/components/product/ProductCard";
-import { ArrowRight } from "lucide-react";
-import { MostLovedTabs } from "@/components/home/MostLovedTabs";
+import { ArrowRight, Sparkles, IndianRupee, RotateCcw, Store } from "lucide-react";
+
+type Shortcut = { label: string; href: string; image?: string; tint?: string; initial?: string };
+
+const SHORTCUTS: Shortcut[] = [
+  { label: "Cord Sets", href: "/category/Ladies?sub=Cord+Sets", image: "/products/cordset-01-red-embroidered.jpeg" },
+  { label: "Hoodies", href: "/category/Ladies?sub=Sweatshirts", image: "/products/winter/relaxed-terry-hoodie-sage-green.jpg" },
+  { label: "Jewellery", href: "/category/Accessories?sub=Jewellery", image: "/products/jewel-04-teardrop.png" },
+  { label: "Ladies", href: "/category/Ladies", image: "/products/cordset-06-pink-floral.jpeg" },
+  { label: "Mens", href: "/category/Mens", tint: "bg-[#e7ecef]", initial: "M" },
+  { label: "Kids", href: "/category/Kids", tint: "bg-[#f6ead9]", initial: "K" },
+  { label: "Footwear", href: "/category/Footwear", tint: "bg-[#ece7f3]", initial: "F" },
+  { label: "Cosmetics", href: "/category/Cosmetics", tint: "bg-[#f7e3e1]", initial: "C" },
+];
+
+const PROMISES = [
+  { icon: Sparkles, title: "New drops every week", text: "Fresh styles land every week, so there's always something new." },
+  { icon: IndianRupee, title: "Honest prices", text: "Trend-right fashion without the big-brand mark-up." },
+  { icon: RotateCcw, title: "15-day easy returns", text: "Free doorstep pickup if something doesn't work out." },
+  { icon: Store, title: "Online & in store", text: "Shop here or try it on at a BESTA store near you." },
+];
+
+function SectionHeader({ eyebrow, title, href, linkLabel = "View all" }: { eyebrow: string; title: string; href?: string; linkLabel?: string }) {
+  return (
+    <div className="flex items-end justify-between gap-4 mb-8 md:mb-10">
+      <div>
+        <span className="text-[10px] md:text-xs uppercase tracking-[0.3em] font-semibold text-brand block mb-2">{eyebrow}</span>
+        <h2 className="font-editorial text-3xl md:text-5xl font-semibold tracking-tight leading-none">{title}</h2>
+      </div>
+      {href && (
+        <Link href={href} className="text-xs uppercase tracking-widest font-semibold flex items-center gap-2 hover:gap-3 transition-all shrink-0 border-b border-foreground pb-1">
+          {linkLabel} <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
+      )}
+    </div>
+  );
+}
 
 export default function Home() {
   const { data: products, isLoading } = useProducts();
 
-  const trendingProducts = products?.slice(0, 4) || [];
-
-  const bestSellerNames = [
-    "High-Rise Skinny Jeans",
-    "Relaxed Fit Women's T-Shirt",
-    "Classic Oxford Shirt",
-    "Embroidered Anarkali Kurta",
-    "White Canvas Sneakers",
-    "Cotton Printed Kurta",
-    "Slim Fit Chinos",
-    "Boys Dinosaur Print Tee",
-  ];
-  const bestSellers = products
-    ?.filter((p) => bestSellerNames.includes(p.name))
-    .slice(0, 8) || [];
+  const justIn = products?.slice(0, 8) ?? [];
+  // No sales ranking is stored yet, so show the next 8 styles after "Just In".
+  const rest = products?.slice(8, 16) ?? [];
+  // Keep full rows of 4 on desktop so the grid never ends half-empty.
+  const bestSellers = rest.length >= 4 ? rest.slice(0, rest.length - (rest.length % 4)) : rest;
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Hero Section */}
-      <section className="relative h-[85vh] w-full bg-secondary overflow-hidden pt-20">
-        <div className="absolute top-20 inset-x-0 bottom-0 flex">
-          <div className="relative flex-1">
-            <img
-              src="/products/cordset-07-mustard-anarkali.jpeg"
-              alt="Indian Cord Sets — New Launch"
-              width={800} height={1067}
-              className="absolute inset-0 w-full h-full object-cover object-top"
-            />
+      {/* Hero */}
+      <section className="relative pt-[76px] md:pt-[88px] bg-cream" data-testid="section-hero">
+        <div className="grid md:grid-cols-12 md:min-h-[calc(100vh-88px-var(--besta-strip-h))] md:max-h-[860px]">
+          {/* Copy (desktop) */}
+          <div className="hidden md:flex md:col-span-5 flex-col justify-center px-10 lg:px-16 xl:px-24 py-16">
+            <span className="text-xs uppercase tracking-[0.35em] font-semibold text-brand mb-6">New season · Just dropped</span>
+            <h1 className="font-editorial text-5xl lg:text-6xl xl:text-7xl font-semibold leading-[1.02] tracking-tight mb-6">
+              Fashion that moves fast.
+              <span className="block italic font-medium text-foreground/70">Prices that stay honest.</span>
+            </h1>
+            <p className="text-base lg:text-lg text-muted-foreground max-w-md mb-10">
+              Festive cord sets, statement jewellery and cosy winter hoodies, with new styles every week.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Link href="/category/Ladies" data-testid="button-hero-women" className="inline-flex items-center gap-2 bg-foreground text-background px-8 py-4 text-xs uppercase tracking-widest font-semibold hover:bg-brand transition-colors">
+                Shop Women <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link href="/category/Mens" data-testid="button-hero-men" className="inline-flex items-center gap-2 border border-foreground px-8 py-4 text-xs uppercase tracking-widest font-semibold hover:bg-foreground hover:text-background transition-colors">
+                Shop Men
+              </Link>
+            </div>
           </div>
-          <div className="relative flex-1 hidden md:block border-l border-white/20">
-            <img
-              src="/products/jewel-02-square-stud-model.png"
-              alt="Gold Statement Jewellery — New Launch"
-              width={800} height={1067}
-              className="absolute inset-0 w-full h-full object-cover object-center"
-            />
+
+          {/* Images */}
+          <div className="md:col-span-7 relative grid grid-cols-5 gap-1 md:gap-2 md:py-2 md:pr-2">
+            <Link href="/category/Ladies?sub=Cord+Sets" className="relative col-span-5 md:col-span-3 aspect-[4/5] md:aspect-auto overflow-hidden group">
+              <img
+                src="/products/cordset-07-mustard-anarkali.jpeg"
+                alt="Mustard embroidered anarkali cord set"
+                width={800} height={1067}
+                className="absolute inset-0 w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
+              />
+              <span className="hidden md:inline-flex absolute left-5 bottom-5 bg-background/95 px-4 py-2.5 text-xs font-semibold uppercase tracking-widest items-center gap-2">
+                Cord sets from <span className="text-brand">₹899</span>
+              </span>
+              {/* Mobile overlay copy */}
+              <div className="md:hidden absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+              <div className="md:hidden absolute inset-x-0 bottom-0 p-6 text-white">
+                <span className="text-[10px] uppercase tracking-[0.35em] font-semibold text-white/85 block mb-3">New season · Just dropped</span>
+                <h1 className="font-editorial text-[2.6rem] leading-[1.02] font-semibold mb-3">
+                  Fashion that moves fast.
+                  <span className="block italic font-medium text-white/80">Prices that stay honest.</span>
+                </h1>
+              </div>
+            </Link>
+            <div className="hidden md:grid col-span-2 grid-rows-2 gap-2">
+              <Link href="/category/Accessories?sub=Jewellery" className="relative overflow-hidden group">
+                <img
+                  src="/products/jewel-02-square-stud-model.png"
+                  alt="Gold square stud earrings"
+                  className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
+                />
+                <span className="absolute left-4 bottom-4 bg-background/95 px-3 py-2 text-[11px] font-semibold uppercase tracking-widest">
+                  Jewellery · <span className="text-brand">₹299</span>
+                </span>
+              </Link>
+              <Link href="/category/Ladies?sub=Sweatshirts" className="relative overflow-hidden group bg-[#e9e6e1]">
+                <img
+                  src="/products/winter/cropped-zip-fleece-hoodie-wine.jpg"
+                  alt="Wine cropped zip-up fleece hoodie"
+                  className="absolute inset-0 w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
+                />
+                <span className="absolute left-4 bottom-4 bg-background/95 px-3 py-2 text-[11px] font-semibold uppercase tracking-widest">
+                  Hoodies · <span className="text-brand">₹599</span>
+                </span>
+              </Link>
+            </div>
           </div>
         </div>
-        <div className="absolute inset-0 bg-black/20" />
-        
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-4">
-          <h1 className="text-5xl md:text-7xl lg:text-9xl font-display font-bold text-white tracking-tighter leading-none">
-            BESTA
-          </h1>
+
+        {/* Mobile buttons */}
+        <div className="md:hidden grid grid-cols-2 gap-2 p-4 bg-background">
+          <Link href="/category/Ladies" className="flex items-center justify-center gap-2 bg-foreground text-background py-3.5 text-xs uppercase tracking-widest font-semibold">
+            Shop Women <ArrowRight className="w-4 h-4" />
+          </Link>
+          <Link href="/category/Mens" className="flex items-center justify-center border border-foreground py-3.5 text-xs uppercase tracking-widest font-semibold">
+            Shop Men
+          </Link>
         </div>
       </section>
 
-      {/* Featured Categories */}
-      <section className="py-20 md:py-32 container mx-auto px-4 md:px-6">
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-          <Link href="/category/Kids" className="group relative aspect-[4/5] overflow-hidden bg-secondary">
-            <img 
-              src="https://images.unsplash.com/photo-1622290319238-b8144c78f3a0?q=80&w=1000&auto=format&fit=crop" 
-              alt="Kids" 
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-80" />
-            <div className="absolute bottom-6 left-6 md:bottom-8 md:left-8">
-              <h2 className="text-white text-xl md:text-2xl font-display font-medium tracking-tight mb-2">Kids</h2>
-              <span className="text-white/80 text-[10px] md:text-xs uppercase tracking-widest font-semibold flex items-center gap-2 group-hover:gap-4 transition-all">
-                Discover <ArrowRight className="w-4 h-4" />
+      {/* Category shortcuts */}
+      <section className="container mx-auto px-4 md:px-6 pt-10 md:pt-16" data-testid="section-shortcuts">
+        <div className="flex md:justify-center gap-4 md:gap-8 overflow-x-auto no-scrollbar -mx-4 px-4 md:mx-0 md:px-0 pb-2">
+          {SHORTCUTS.map((s) => (
+            <Link key={s.label} href={s.href} className="group flex flex-col items-center gap-3 shrink-0 w-[76px] md:w-[104px]">
+              <span className={`relative w-[76px] h-[76px] md:w-[104px] md:h-[104px] rounded-full overflow-hidden ring-1 ring-border group-hover:ring-2 group-hover:ring-brand transition-all ${s.tint ?? "bg-secondary"}`}>
+                {s.image ? (
+                  <img src={s.image} alt="" className="w-full h-full object-cover object-top group-hover:scale-110 transition-transform duration-500" loading="lazy" />
+                ) : (
+                  <span className="absolute inset-0 flex items-center justify-center font-editorial text-3xl md:text-4xl italic text-foreground/70">{s.initial}</span>
+                )}
               </span>
-            </div>
-          </Link>
-
-          <Link href="/category/Accessories" className="group relative aspect-[4/5] overflow-hidden bg-secondary">
-            <img 
-              src="https://images.unsplash.com/photo-1523293182086-7651a899d37f?q=80&w=1000&auto=format&fit=crop" 
-              alt="Accessories" 
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-80" />
-            <div className="absolute bottom-6 left-6 md:bottom-8 md:left-8">
-              <h2 className="text-white text-xl md:text-2xl font-display font-medium tracking-tight mb-2">Accessories</h2>
-              <span className="text-white/80 text-[10px] md:text-xs uppercase tracking-widest font-semibold flex items-center gap-2 group-hover:gap-4 transition-all">
-                Discover <ArrowRight className="w-4 h-4" />
-              </span>
-            </div>
-          </Link>
-          
-          <Link href="/category/Footwear" className="group relative aspect-[4/5] overflow-hidden bg-secondary col-span-2 lg:col-span-1">
-            <img 
-              src="https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?q=80&w=1000&auto=format&fit=crop" 
-              alt="Footwear" 
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-80" />
-            <div className="absolute bottom-6 left-6 md:bottom-8 md:left-8">
-              <h2 className="text-white text-xl md:text-2xl font-display font-medium tracking-tight mb-2">Footwear</h2>
-              <span className="text-white/80 text-[10px] md:text-xs uppercase tracking-widest font-semibold flex items-center gap-2 group-hover:gap-4 transition-all">
-                Discover <ArrowRight className="w-4 h-4" />
-              </span>
-            </div>
-          </Link>
+              <span className="text-[11px] md:text-xs uppercase tracking-widest font-semibold text-center">{s.label}</span>
+            </Link>
+          ))}
         </div>
       </section>
 
-      {/* New Launches Banner */}
-      <section className="pb-20 md:pb-24 container mx-auto px-4 md:px-6" data-testid="section-new-launches">
-        <div className="flex items-end justify-between mb-8 md:mb-10 border-b border-border pb-6">
-          <div>
-            <span className="text-[10px] md:text-xs uppercase tracking-[0.3em] font-semibold text-muted-foreground block mb-2">
-              Just Dropped
-            </span>
-            <h2 data-testid="text-new-launches-title" className="text-3xl md:text-4xl font-display font-bold tracking-tight">
-              New Launches
-            </h2>
-          </div>
-        </div>
-
+      {/* New launches */}
+      <section className="py-16 md:py-24 container mx-auto px-4 md:px-6" data-testid="section-new-launches">
+        <SectionHeader eyebrow="Just dropped" title="New Launches" />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
-          <Link
-            href="/category/Ladies?sub=Cord+Sets"
-            data-testid="link-launch-cord-sets"
-            className="group relative block aspect-[4/5] md:aspect-[4/5] overflow-hidden bg-secondary"
-          >
-            <img
-              src="/products/cordset-07-mustard-anarkali.jpeg"
-              alt="Indian Cord Sets Collection"
-              className="absolute inset-0 w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
-            <div className="absolute bottom-0 left-0 right-0 p-6 md:p-10">
-              <span className="text-white/85 text-[10px] md:text-xs uppercase tracking-[0.3em] font-semibold mb-2 md:mb-3 block">
-                New Drop · Ladies
-              </span>
-              <h3 className="text-white text-3xl md:text-5xl font-display font-bold tracking-tighter leading-[0.95] mb-2 md:mb-3">
-                Indian Cord Sets
-              </h3>
-              <p className="text-white/90 text-sm md:text-base font-medium mb-4 md:mb-6 max-w-md">
-                Festive embroidered kurta sets — starting at ₹899.
-              </p>
-              <span className="inline-flex items-center gap-2 bg-white text-black px-5 md:px-7 py-2.5 md:py-3 text-xs uppercase tracking-widest font-semibold w-fit group-hover:gap-4 transition-all">
-                Shop Now <ArrowRight className="w-4 h-4" />
-              </span>
-            </div>
-          </Link>
-
-          <Link
-            href="/category/Accessories?sub=Jewellery"
-            data-testid="link-launch-jewellery"
-            className="group relative block aspect-[4/5] md:aspect-[4/5] overflow-hidden bg-secondary"
-          >
-            <img
-              src="/products/jewel-02-square-stud-model.png"
-              alt="Gold Jewellery Collection"
-              className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
-            <div className="absolute bottom-0 left-0 right-0 p-6 md:p-10">
-              <span className="text-white/85 text-[10px] md:text-xs uppercase tracking-[0.3em] font-semibold mb-2 md:mb-3 block">
-                New Drop · Accessories
-              </span>
-              <h3 className="text-white text-3xl md:text-5xl font-display font-bold tracking-tighter leading-[0.95] mb-2 md:mb-3">
-                Gold Statement Jewellery
-              </h3>
-              <p className="text-white/90 text-sm md:text-base font-medium mb-4 md:mb-6 max-w-md">
-                Hammered studs, hoops & teardrops — only ₹299.
-              </p>
-              <span className="inline-flex items-center gap-2 bg-white text-black px-5 md:px-7 py-2.5 md:py-3 text-xs uppercase tracking-widest font-semibold w-fit group-hover:gap-4 transition-all">
-                Shop Now <ArrowRight className="w-4 h-4" />
-              </span>
-            </div>
-          </Link>
+          {[
+            {
+              href: "/category/Ladies?sub=Cord+Sets",
+              img: "/products/cordset-08-rust-anarkali.jpeg",
+              pos: "object-top",
+              tag: "New drop · Ladies",
+              title: "Indian Cord Sets",
+              text: "Festive embroidered kurta sets, starting at ₹899.",
+              testId: "link-launch-cord-sets",
+            },
+            {
+              href: "/category/Accessories?sub=Jewellery",
+              img: "/products/jewel-05-teardrop-model.png",
+              pos: "object-center",
+              tag: "New drop · Accessories",
+              title: "Gold Statement Jewellery",
+              text: "Hammered studs, hoops and teardrops, only ₹299.",
+              testId: "link-launch-jewellery",
+            },
+          ].map((t) => (
+            <Link key={t.title} href={t.href} data-testid={t.testId} className="group relative block aspect-[4/5] overflow-hidden bg-secondary">
+              <img src={t.img} alt={t.title} loading="lazy" className={`absolute inset-0 w-full h-full object-cover ${t.pos} group-hover:scale-105 transition-transform duration-700`} />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+              <div className="absolute bottom-0 inset-x-0 p-6 md:p-10 text-white">
+                <span className="text-[10px] md:text-xs uppercase tracking-[0.3em] font-semibold text-white/85 block mb-3">{t.tag}</span>
+                <h3 className="font-editorial text-3xl md:text-5xl font-semibold leading-[1.02] mb-3">{t.title}</h3>
+                <p className="text-white/90 text-sm md:text-base mb-5 md:mb-6 max-w-md">{t.text}</p>
+                <span className="inline-flex items-center gap-2 bg-white text-black px-6 py-3 text-xs uppercase tracking-widest font-semibold group-hover:bg-brand group-hover:text-white transition-colors">
+                  Shop now <ArrowRight className="w-4 h-4" />
+                </span>
+              </div>
+            </Link>
+          ))}
         </div>
       </section>
 
-      {/* Muscle Tees Promotional Banner */}
-      <section className="pb-20 md:pb-24 container mx-auto px-4 md:px-6" data-testid="section-muscle-tees-banner">
-        <Link
-          href="/category/Mens?sub=Muscle+Tees"
-          data-testid="link-muscle-tees-banner"
-          className="group relative block w-full aspect-[16/9] md:aspect-[21/9] overflow-hidden bg-secondary"
-        >
-          <img
-            src="https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?q=80&w=1800&auto=format&fit=crop"
-            alt="Muscle Tees Collection"
-            className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-transparent" />
-          <div className="absolute inset-0 flex flex-col justify-center px-6 md:px-16 lg:px-24 max-w-2xl">
-            <span data-testid="text-muscle-tees-eyebrow" className="text-white/80 text-[10px] md:text-xs uppercase tracking-[0.3em] font-semibold mb-3 md:mb-4">
-              New Drop · Mens
-            </span>
-            <h2 data-testid="text-muscle-tees-title" className="text-white text-4xl md:text-6xl lg:text-7xl font-display font-bold tracking-tighter leading-[0.95] mb-3 md:mb-5">
-              Muscle Tees
-            </h2>
-            <p data-testid="text-muscle-tees-tagline" className="text-white/90 text-sm md:text-lg font-medium mb-5 md:mb-8 max-w-md">
-              Built for the gym. Made for the streets.
-            </p>
-            <span
-              data-testid="button-muscle-tees-shop"
-              className="inline-flex items-center gap-2 bg-white text-black px-6 md:px-8 py-3 md:py-3.5 text-xs uppercase tracking-widest font-semibold w-fit group-hover:gap-4 transition-all"
-            >
-              Shop Now <ArrowRight className="w-4 h-4" />
-            </span>
-          </div>
-        </Link>
-      </section>
-
-      {/* Trending Products */}
-      <section className="pb-24 container mx-auto px-4 md:px-6">
-        <div className="flex items-end justify-between mb-12 border-b border-border pb-6">
-          <h2 className="text-3xl md:text-4xl font-display font-bold tracking-tight">Trending Now</h2>
-          <Link href="/category/Ladies" className="text-xs uppercase tracking-widest font-semibold hover:text-muted-foreground transition-colors hidden sm:block">
-            View All
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-10 md:gap-x-6">
-          {isLoading 
-            ? Array.from({ length: 4 }).map((_, i) => <ProductCardSkeleton key={i} />)
-            : trendingProducts.map(product => (
-                <ProductCard key={product.id} product={product} />
-              ))
-          }
-        </div>
-        
-        <div className="mt-12 text-center sm:hidden">
-          <Link href="/category/Ladies" className="inline-block border border-foreground px-8 py-3.5 text-xs uppercase tracking-widest font-semibold w-full">
-            View All Trending
-          </Link>
-        </div>
-      </section>
-
-      {/* Kids Hero Section */}
-      <section className="pb-20 md:pb-24 container mx-auto px-4 md:px-6" data-testid="section-kids-hero">
-        <Link
-          href="/category/Kids"
-          data-testid="link-kids-hero"
-          className="group relative block w-full aspect-[16/9] md:aspect-[21/9] overflow-hidden bg-secondary"
-        >
-          <img
-            src="https://images.unsplash.com/photo-1622290319238-b8144c78f3a0?q=80&w=1800&auto=format&fit=crop"
-            alt="Just for Kids — Boys & Girls Collection"
-            className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/65 via-black/30 to-transparent" />
-          <div className="absolute inset-0 flex flex-col justify-center px-6 md:px-16 lg:px-24 max-w-2xl">
-            <span className="text-white/80 text-[10px] md:text-xs uppercase tracking-[0.3em] font-semibold mb-3 md:mb-4">
-              New · Kids
-            </span>
-            <h2 className="text-white text-4xl md:text-6xl lg:text-7xl font-display font-bold tracking-tighter leading-[0.95] mb-3 md:mb-5">
-              Just for Kids
-            </h2>
-            <p className="text-white/90 text-sm md:text-lg font-medium mb-5 md:mb-8 max-w-md">
-              Playful tees, dresses & shorts — sized 2-13Y for everyday adventures.
-            </p>
-            <span className="inline-flex items-center gap-2 bg-white text-black px-6 md:px-8 py-3 md:py-3.5 text-xs uppercase tracking-widest font-semibold w-fit group-hover:gap-4 transition-all">
-              Shop Kids <ArrowRight className="w-4 h-4" />
-            </span>
-          </div>
-        </Link>
-      </section>
-
-      {/* Most Loved Styles (tabbed) */}
-      <MostLovedTabs />
-
-      {/* Best Sellers */}
-      <section className="pb-24 container mx-auto px-4 md:px-6" data-testid="section-best-sellers">
-        <div className="flex items-end justify-between mb-12 border-b border-border pb-6">
-          <h2 className="text-3xl md:text-4xl font-display font-bold tracking-tight" data-testid="text-best-sellers-title">Best Sellers</h2>
-        </div>
-
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-10 md:gap-x-6">
+      {/* Just in */}
+      <section className="pb-16 md:pb-24 container mx-auto px-4 md:px-6" data-testid="section-just-in">
+        <SectionHeader eyebrow="Fresh this week" title="Just In" href="/category/Ladies" />
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-3 gap-y-10 md:gap-x-6">
           {isLoading
             ? Array.from({ length: 8 }).map((_, i) => <ProductCardSkeleton key={i} />)
-            : bestSellers.map(product => (
-                <ProductCard key={product.id} product={product} />
-              ))
-          }
+            : justIn.map((product) => <ProductCard key={product.id} product={product} />)}
+        </div>
+      </section>
+
+      {/* Winter edit banner */}
+      <section className="pb-16 md:pb-24 container mx-auto px-4 md:px-6" data-testid="section-winter-edit">
+        <Link href="/category/Ladies?sub=Sweatshirts" className="group grid md:grid-cols-2 bg-brand-soft overflow-hidden">
+          <div className="flex flex-col justify-center p-8 md:p-14 lg:p-20 order-2 md:order-1">
+            <span className="text-[10px] md:text-xs uppercase tracking-[0.3em] font-semibold text-brand mb-4">The Winter Edit</span>
+            <h2 className="font-editorial text-4xl md:text-6xl font-semibold leading-[1.02] mb-4">
+              Soft hoodies,<span className="block italic font-medium">warm colours.</span>
+            </h2>
+            <p className="text-muted-foreground md:text-lg mb-8 max-w-sm">Terry and fleece hoodies in relaxed, oversized and cropped fits. All at ₹599.</p>
+            <span className="inline-flex items-center gap-2 bg-foreground text-background px-7 py-3.5 text-xs uppercase tracking-widest font-semibold w-fit group-hover:bg-brand transition-colors">
+              Shop hoodies <ArrowRight className="w-4 h-4" />
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-1 order-1 md:order-2 bg-[#ece8e2]">
+            {[
+              "/products/winter/oversized-terry-hoodie-sage-green.jpg",
+              "/products/winter/cropped-zip-fleece-hoodie-olive.jpg",
+              "/products/winter/regular-fleece-hoodie-light-purple.jpg",
+            ].map((src) => (
+              <div key={src} className="relative aspect-[3/5] md:aspect-auto md:min-h-[460px] overflow-hidden">
+                <img src={src} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700" />
+              </div>
+            ))}
+          </div>
+        </Link>
+      </section>
+
+      {/* Best sellers */}
+      {(isLoading || bestSellers.length > 0) && (
+        <section className="pb-16 md:pb-24 container mx-auto px-4 md:px-6" data-testid="section-best-sellers">
+          <SectionHeader eyebrow="Customer favourites" title="Best Sellers" href="/category/Ladies" />
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-x-3 gap-y-10 md:gap-x-6">
+            {isLoading
+              ? Array.from({ length: 4 }).map((_, i) => <ProductCardSkeleton key={i} />)
+              : bestSellers.map((product) => <ProductCard key={product.id} product={product} />)}
+          </div>
+        </section>
+      )}
+
+      {/* Brand promises */}
+      <section className="border-y border-border bg-cream" data-testid="section-promises">
+        <div className="container mx-auto px-4 md:px-6 py-12 md:py-16 grid grid-cols-2 lg:grid-cols-4 gap-8 md:gap-10">
+          {PROMISES.map(({ icon: Icon, title, text }) => (
+            <div key={title} className="flex flex-col items-start gap-3">
+              <span className="w-11 h-11 rounded-full bg-brand/10 text-brand flex items-center justify-center">
+                <Icon className="w-5 h-5" />
+              </span>
+              <h3 className="font-semibold text-sm uppercase tracking-widest">{title}</h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">{text}</p>
+            </div>
+          ))}
         </div>
       </section>
     </div>

@@ -14,9 +14,9 @@ interface ProductCardProps {
 }
 
 const BADGE_STYLES: Record<string, string> = {
-  "New In": "bg-foreground text-background",
-  "Bestseller": "bg-amber-500 text-white",
-  "Selling Fast": "bg-red-600 text-white",
+  "New In": "bg-background text-foreground",
+  "Bestseller": "bg-brand text-brand-foreground",
+  "Selling Fast": "bg-foreground text-background",
 };
 
 export function ProductCard({ product }: ProductCardProps) {
@@ -66,7 +66,7 @@ export function ProductCard({ product }: ProductCardProps) {
       tabIndex={0}
       onKeyDown={(e) => { if (e.key === "Enter") handleCardClick(); }}
     >
-      <div className="relative aspect-[3/4] overflow-hidden bg-secondary mb-4">
+      <div className="relative aspect-[3/4] overflow-hidden bg-secondary mb-3">
         <img
           src={displayImage}
           alt={product.name}
@@ -79,7 +79,7 @@ export function ProductCard({ product }: ProductCardProps) {
           <span
             data-testid={`badge-product-${product.id}`}
             className={cn(
-              "absolute top-3 left-3 z-10 px-2.5 py-1 text-[9px] md:text-[10px] uppercase tracking-widest font-bold",
+              "absolute top-3 left-3 z-10 px-2.5 py-1 text-[9px] md:text-[10px] uppercase tracking-widest font-bold shadow-sm",
               badgeClass
             )}
           >
@@ -92,7 +92,7 @@ export function ProductCard({ product }: ProductCardProps) {
           onClick={(e) => { e.stopPropagation(); toggleItem(product); }}
           aria-label={active ? "Remove from wishlist" : "Add to wishlist"}
           aria-pressed={active}
-          className="absolute top-3 right-3 p-2 bg-white/80 backdrop-blur-sm rounded-full opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity z-10 hover:bg-white"
+          className="absolute top-2.5 right-2.5 p-2 bg-white/90 backdrop-blur-sm rounded-full md:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity z-10 hover:bg-white shadow-sm"
         >
           <Heart className={cn("w-4 h-4 transition-colors", active ? "fill-red-500 stroke-red-500" : "stroke-foreground")} />
         </button>
@@ -158,12 +158,12 @@ export function ProductCard({ product }: ProductCardProps) {
         )}
       </div>
 
-      <div className="space-y-1.5">
-        <div className="flex justify-between items-start gap-4">
-          <h3 className="font-medium text-sm text-foreground leading-snug">{product.name}</h3>
-          <span data-testid={`text-price-${product.id}`} className="font-semibold text-sm whitespace-nowrap">₹{Number(product.price).toLocaleString('en-IN')}</span>
-        </div>
-        <p className="text-xs text-muted-foreground">{product.category}</p>
+      <div className="space-y-1">
+        <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground font-semibold">
+          {product.subcategory || product.category}
+        </p>
+        <h3 className="font-medium text-sm text-foreground leading-snug line-clamp-1 group-hover:underline underline-offset-4">{product.name}</h3>
+        <span data-testid={`text-price-${product.id}`} className="block font-semibold text-[15px]">₹{Number(product.price).toLocaleString('en-IN')}</span>
         {colors.length > 0 && (
           <div className="pt-1.5" onClick={(e) => e.stopPropagation()}>
             <ColorSwatches
