@@ -12,6 +12,13 @@ import { hideCostPrice } from "./hide-cost-price";
 
 const app = express();
 app.disable("x-powered-by");
+// One address for the shop: www and non-www would otherwise keep separate bags and sign-ins.
+app.use((req, res, next) => {
+  if (req.method === "GET" && req.headers.host === "www.bestafashion.in" && !req.path.startsWith("/api")) {
+    return res.redirect(301, `https://bestafashion.in${req.originalUrl}`);
+  }
+  next();
+});
 app.use((_req, res, next) => {
   res.setHeader("Strict-Transport-Security", "max-age=31536000");
   res.setHeader("X-Content-Type-Options", "nosniff");
