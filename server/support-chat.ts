@@ -91,7 +91,10 @@ export function basicAnswer(message: string, products: Product[], delivery: Deli
   if (/\b(cancel|cancellation)\b/.test(m)) {
     return say("You can cancel free of charge before your order is dispatched. Share your mobile number and our team will call you about it.", true);
   }
-  if (/\b(return|returns|refund|refunds|exchange|exchanges|damaged|defective)\b/.test(m)) return say(POLICY_TEXT);
+  if (/\b(return|returns|refund|refunds|exchange|exchanges|damaged|defective|torn|broken|stained|wrong (item|size|product|colour|color))\b/.test(m)) return say(POLICY_TEXT);
+  if (/\b(discount|discounts|coupon|coupons|promo|voucher|offer|offers)\b/.test(m)) {
+    return say("I can't give discount codes. The price on each product page is the current price.");
+  }
   if (/\b(cod|cash)\b/.test(m)) return say("We don't offer cash on delivery. You can pay by UPI, card, net banking or wallet.");
   if (/\b(pay|payment|upi|card|gpay|paytm|phonepe)\b/.test(m)) return say("You can pay by UPI, card, net banking or wallet. Payments are handled by Razorpay.");
   if (/\b(deliver|delivery|shipping|ship|pincode|pin code)\b/.test(m)) {

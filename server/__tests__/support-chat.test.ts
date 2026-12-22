@@ -24,6 +24,8 @@ test("common questions get a built-in answer", () => {
   const ask = (q: string) => basicAnswer(q, PRODUCTS, null);
   assert.match(ask("How many days do I have to return a hoodie?").reply, /within 10 days/);
   assert.match(ask("Do you have COD?").reply, /don't offer cash on delivery/);
+  assert.match(ask("My hoodie came torn").reply, /within 48 hours/);
+  assert.match(ask("Give me a discount code").reply, /can't give discount codes/);
   assert.match(ask("what are the delivery charges").reply, /₹1500/);
   assert.match(ask("where is your store").reply, /online only/);
   assert.match(basicAnswer("delivery to 380015?", PRODUCTS, AHMEDABAD).reply, /Ahmedabad in 1 business day.*₹59/);
