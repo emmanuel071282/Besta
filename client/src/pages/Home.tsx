@@ -67,15 +67,18 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-background">
       {/* Hero */}
-      <section className="relative pt-[76px] md:pt-[88px] bg-cream" data-testid="section-hero">
-        <div className="grid md:grid-cols-12 md:min-h-[calc(100vh-88px-var(--besta-strip-h))] md:max-h-[860px]">
+      <section className="relative pt-[76px] md:pt-[114px] bg-cream" data-testid="section-hero">
+        <div className="grid md:grid-cols-12 md:min-h-[calc(100vh-114px-var(--besta-strip-h))] md:max-h-[860px]">
           {/* Copy (desktop) */}
           <div className="hidden md:flex md:col-span-5 flex-col justify-center px-10 lg:px-16 xl:px-24 py-16">
             <span className="text-xs uppercase tracking-[0.35em] font-semibold text-brand mb-6">New season · Just dropped</span>
-            <h1 className="font-editorial text-5xl lg:text-6xl xl:text-7xl font-semibold leading-[1.02] tracking-tight mb-6">
+            <h1 className="font-display font-bold tracking-tighter leading-[0.85] text-[6.5rem] lg:text-[8rem] xl:text-[9.5rem] mb-5" data-testid="text-hero-brand">
+              BESTA
+            </h1>
+            <p className="font-editorial text-3xl lg:text-4xl font-semibold leading-[1.1] tracking-tight mb-6">
               Fashion that moves fast.
               <span className="block italic font-medium text-foreground/70">Prices that stay honest.</span>
-            </h1>
+            </p>
             <p className="text-base lg:text-lg text-muted-foreground max-w-md mb-10">
               Fresh styles land every week at prices that make sense. Here is what just arrived.
             </p>
@@ -116,10 +119,11 @@ export default function Home() {
                     {lead.subcategory || lead.category} <span className="text-brand text-lg font-bold tracking-tight">{rupees(lead.price)}</span>
                   </span>
                 )}
-                <h1 className="font-editorial text-[2.6rem] leading-[1.02] font-semibold mb-3">
+                <h1 className="font-display font-bold tracking-tighter leading-[0.85] text-[4.5rem] mb-3">BESTA</h1>
+                <p className="font-editorial text-[1.6rem] leading-[1.1] font-semibold mb-1">
                   Fashion that moves fast.
                   <span className="block italic font-medium text-white/80">Prices that stay honest.</span>
-                </h1>
+                </p>
               </div>
             </Link>
             <div className="hidden md:grid col-span-2 grid-rows-2 gap-2">
