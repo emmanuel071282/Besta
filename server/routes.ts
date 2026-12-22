@@ -8,6 +8,7 @@ import crypto from "crypto";
 import { registerSchema, loginSchema, ORDER_STATUSES, getSizesForProduct, otpVerifications, insertProductSchema, generateEAN13Barcode, generateSizeBarcodes, wishlists, reviews, products } from "@shared/schema";
 import bcrypt from "bcryptjs";
 import { sendSms, sendWhatsApp, verifyEnabled, sendVerifyCode, checkVerifyCode } from "./sms";
+import { answerQuestion, findPincode } from "./support-chat";
 import { processStylistMessage, getDemoResponse, isAIStylistConfigured } from "./ai-stylist";
 import { seedDemoCatalogue } from "./demo-catalogue";
 import { db } from "./db";
@@ -66,6 +67,8 @@ const otpVerifyLimiter = createRateLimiter(10, 15 * 60 * 1000);
 const pinLoginLimiter = createRateLimiter(5, 15 * 60 * 1000);
 // 10 support or deletion requests per IP per 15 minutes
 const supportLimiter = createRateLimiter(10, 15 * 60 * 1000);
+// 30 chat questions per IP per 15 minutes
+const chatLimiter = createRateLimiter(30, 15 * 60 * 1000);
 
 // Clean up expired entries every 30 minutes to prevent memory leak
 setInterval(() => {
@@ -359,7 +362,7 @@ export async function registerRoutes(
     try {
       const schema = z.object({
         mobile: z.string().regex(/^[6-9]\d{9}$/, "Invalid mobile number"),
-        type: z.enum(["return", "exchange"]),
+        type: z.enum(["return", "exchange", "question"]),
         orderNumber: z.string().min(1, "Order number required"),
         itemDescription: z.string().min(1, "Item description required"),
         reason: z.string().min(1, "Reason required"),
@@ -374,6 +377,32 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Support request error:", error);
       res.status(500).json({ message: "Failed to submit request. Please try again." });
+    }
+  });
+
+  // Questions typed into the website chat.
+  app.post("/api/support/chat", chatLimiter, async (req, res) => {
+    try {
+      const schema = z.object({
+        message: z.string().trim().min(1, "Type a question").max(500, "Please keep your question under 500 characters"),
+        history: z
+          .array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().max(1000) }))
+          .max(8)
+          .optional()
+          .default([]),
+      });
+      const parsed = schema.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0].message });
+      const { message, history } = parsed.data;
+      const pincode = findPincode(message);
+      const [products, delivery] = await Promise.all([
+        storage.getProducts(),
+        pincode ? checkPincodeServiceability(pincode) : null,
+      ]);
+      res.json(await answerQuestion(message, history, products, delivery));
+    } catch (error) {
+      console.error("Chat question error:", error);
+      res.status(500).json({ message: "Something went wrong. Please try again." });
     }
   });
 

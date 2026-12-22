@@ -13,7 +13,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
     body: [
       "Account details: your name, mobile number, email address and, if you give it, your birthday.",
       "Order details: delivery addresses, the items you buy, order and return history, and payment status. Card, UPI and net-banking details are entered on our payment partner's secure page; we never see or store your full card number or UPI PIN.",
-      "Style details you choose to share: size profile answers, photos you upload to visual search, and messages you send to the AI stylist.",
+      "Style details you choose to share: size profile answers, photos you upload to visual search, and messages you send to the AI stylist or type in the website chat.",
       "Technical details: a sign-in cookie that keeps you logged in, and basic logs (such as IP address, device and browser type) that we use to keep the service secure and working.",
     ],
   },
@@ -30,7 +30,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
   {
     title: "Who we share it with",
     body: [
-      "We do not sell your personal information. We share only what is needed with service providers who work for us: our payment gateway (to take payment), SMS and WhatsApp messaging providers (to send codes and order updates), courier and logistics partners (to deliver and pick up orders), our cloud hosting provider (to run the store), and AI providers (to answer stylist and visual-search requests).",
+      "We do not sell your personal information. We share only what is needed with service providers who work for us: our payment gateway (to take payment), SMS and WhatsApp messaging providers (to send codes and order updates), courier and logistics partners (to deliver and pick up orders), our cloud hosting provider (to run the store), and AI providers (to answer website chat, stylist and visual-search requests).",
       "We may also share information when the law requires it, for example with tax authorities or in response to a valid legal request.",
     ],
   },

@@ -43,6 +43,7 @@ export default function AdminSupportPage() {
     all: requests.length,
     return: requests.filter(r => r.type === "return").length,
     exchange: requests.filter(r => r.type === "exchange").length,
+    question: requests.filter(r => r.type === "question").length,
     account_deletion: requests.filter(r => r.type === "account_deletion").length,
     pending: requests.filter(r => r.status === "pending").length,
     processing: requests.filter(r => r.status === "processing").length,
@@ -60,7 +61,7 @@ export default function AdminSupportPage() {
           </Link>
           <div>
             <h1 className="text-xl font-bold text-gray-900">Support Requests</h1>
-            <p className="text-sm text-gray-500">Returns & Exchange requests from customers</p>
+            <p className="text-sm text-gray-500">Returns, exchanges and questions from customers</p>
           </div>
         </div>
         <button onClick={() => refetch()} className="flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 transition-colors">
@@ -70,7 +71,7 @@ export default function AdminSupportPage() {
       </div>
 
       <div className="px-6 py-4">
-        <div className="grid grid-cols-2 sm:grid-cols-6 gap-3 mb-6">
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 mb-6">
           {[
             { key: "all", label: "All Requests", count: counts.all, color: "bg-gray-100 text-gray-700" },
             { key: "pending", label: "Pending", count: counts.pending, color: "bg-yellow-100 text-yellow-700" },
@@ -78,6 +79,7 @@ export default function AdminSupportPage() {
             { key: "resolved", label: "Resolved", count: counts.resolved, color: "bg-green-100 text-green-700" },
             { key: "return", label: "Returns", count: counts.return, color: "bg-orange-100 text-orange-700" },
             { key: "exchange", label: "Exchanges", count: counts.exchange, color: "bg-purple-100 text-purple-700" },
+            { key: "question", label: "Questions", count: counts.question, color: "bg-sky-100 text-sky-700" },
             { key: "account_deletion", label: "Delete account", count: counts.account_deletion, color: "bg-red-100 text-red-700" },
           ].map(tab => (
             <button
@@ -114,9 +116,9 @@ export default function AdminSupportPage() {
                         {req.status.charAt(0).toUpperCase() + req.status.slice(1)}
                       </span>
                       <span className={`text-xs px-2 py-0.5 rounded-full font-medium flex items-center gap-1 ${
-                        req.type === "return" ? "bg-orange-100 text-orange-700" : req.type === "account_deletion" ? "bg-red-100 text-red-700" : "bg-purple-100 text-purple-700"
+                        req.type === "return" ? "bg-orange-100 text-orange-700" : req.type === "account_deletion" ? "bg-red-100 text-red-700" : req.type === "question" ? "bg-sky-100 text-sky-700" : "bg-purple-100 text-purple-700"
                       }`}>
-                        {req.type === "return" ? <Package className="w-3 h-3" /> : req.type === "account_deletion" ? null : <ArrowLeftRight className="w-3 h-3" />}
+                        {req.type === "return" ? <Package className="w-3 h-3" /> : req.type === "account_deletion" ? null : req.type === "question" ? <MessageCircle className="w-3 h-3" /> : <ArrowLeftRight className="w-3 h-3" />}
                         {req.type === "account_deletion" ? "Delete account" : req.type.charAt(0).toUpperCase() + req.type.slice(1)}
                       </span>
                     </div>
