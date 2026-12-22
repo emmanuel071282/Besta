@@ -17,6 +17,9 @@ export function Navbar() {
   const { items: wishlistItems } = useWishlist();
   const { isLoggedIn } = useAuth();
   const [isScrolled, setIsScrolled] = useState(false);
+  // The homepage hero shows a large BESTA, so the header logo stays hidden there until it scrolls away.
+  const [pastHero, setPastHero] = useState(false);
+  const hideLogo = location === "/" && !pastHero;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [expandedMobileCategory, setExpandedMobileCategory] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -25,7 +28,10 @@ export function Navbar() {
   const { query, setQuery, results, isFetching, hasQuery } = useSearch();
 
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 20);
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 20);
+      setPastHero(window.scrollY > 480);
+    };
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
@@ -197,7 +203,12 @@ export function Navbar() {
           href="/"
           aria-label="BESTA home"
           data-testid="link-logo"
-          className="flex items-center justify-center text-center flex-1 md:flex-none"
+          aria-hidden={hideLogo || undefined}
+          tabIndex={hideLogo ? -1 : undefined}
+          className={cn(
+            "flex items-center justify-center text-center flex-1 md:flex-none transition-opacity duration-300",
+            hideLogo && "opacity-0 pointer-events-none",
+          )}
         >
           <span
             className={cn(

@@ -72,7 +72,7 @@ export default function Home() {
           {/* Copy (desktop) */}
           <div className="hidden md:flex md:col-span-5 flex-col justify-center px-10 lg:px-16 xl:px-24 py-16">
             <span className="text-xs uppercase tracking-[0.35em] font-semibold text-brand mb-6">New season · Just dropped</span>
-            <h1 className="font-display font-bold tracking-tighter leading-[0.85] text-[6.5rem] lg:text-[8rem] xl:text-[9.5rem] mb-5" data-testid="text-hero-brand">
+            <h1 className="font-display font-bold tracking-tighter leading-[0.85] text-[5rem] lg:text-[6.25rem] xl:text-[7.25rem] mb-5" data-testid="text-hero-brand">
               BESTA
             </h1>
             <p className="font-editorial text-3xl lg:text-4xl font-semibold leading-[1.1] tracking-tight mb-6">
@@ -119,7 +119,7 @@ export default function Home() {
                     {lead.subcategory || lead.category} <span className="text-brand text-lg font-bold tracking-tight">{rupees(lead.price)}</span>
                   </span>
                 )}
-                <h1 className="font-display font-bold tracking-tighter leading-[0.85] text-[4.5rem] mb-3">BESTA</h1>
+                <h1 className="font-display font-bold tracking-tighter leading-[0.85] text-[3.75rem] mb-3">BESTA</h1>
                 <p className="font-editorial text-[1.6rem] leading-[1.1] font-semibold mb-1">
                   Fashion that moves fast.
                   <span className="block italic font-medium text-white/80">Prices that stay honest.</span>
