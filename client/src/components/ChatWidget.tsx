@@ -2,6 +2,8 @@ import { useState, useRef, useEffect } from "react";
 import { MessageCircle, X, Send } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "wouter";
+import { POLICY_TEXT, type ChatAnswer } from "@shared/support-info";
 
 type MessageType = "bot" | "user";
 interface Message {
@@ -9,16 +11,17 @@ interface Message {
   type: MessageType;
   text: string;
   buttons?: { label: string; value: string }[];
+  products?: ChatAnswer["products"];
 }
 
 type Step =
   | "menu"
   | "return_order" | "return_item" | "return_reason" | "return_mobile" | "return_done"
   | "exchange_order" | "exchange_item" | "exchange_for" | "exchange_mobile" | "exchange_done"
-  | "policy" | "contact" | "typing";
+  | "policy" | "contact" | "typing" | "question_mobile";
 
 interface ChatData {
-  type: "return" | "exchange" | null;
+  type: "return" | "exchange" | "question" | null;
   orderNumber: string;
   itemDescription: string;
   reason: string;
@@ -39,15 +42,9 @@ const RETURN_REASONS = [
   { label: "Wrong item received", value: "Wrong item received" },
 ];
 
-const POLICY_TEXT = `BESTA Return & Exchange Policy:
-
-• Returns: within 10 days of delivery.
-• Exchanges: within 30 days of delivery, for another size of the same item.
-• Items must be unused and unwashed, with all tags attached.
-• Pickup is free. Sale items can be returned too.
-• Refunds start within 7 working days of the quality check, to your original payment method.
-• Damaged, defective or wrong item? Tell us within 48 hours with photos for a replacement or full refund.
-• Some items, such as intimate wear, cosmetics and jewellery, can't be returned. See the Exchange Policy page for details.`;
+const EMPTY_DATA: ChatData = { type: null, orderNumber: "", itemDescription: "", reason: "", extraDetails: "", mobile: "" };
+const MOBILE = /^[6-9]\d{9}$/;
+const THINKING = "Typing...";
 
 export function ChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
@@ -55,9 +52,7 @@ export function ChatWidget() {
   const [step, setStep] = useState<Step>("menu");
   const [inputValue, setInputValue] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [data, setData] = useState<ChatData>({
-    type: null, orderNumber: "", itemDescription: "", reason: "", extraDetails: "", mobile: "",
-  });
+  const [data, setData] = useState<ChatData>(EMPTY_DATA);
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -84,7 +79,7 @@ export function ChatWidget() {
   function startChat() {
     const name = user?.name ? ` ${user.name.split(" ")[0]}` : "";
     setMessages([
-      msg("bot", `Hi${name}! 👋 Welcome to BESTA Support.\n\nHow can I help you today?`, [
+      msg("bot", `Hi${name}! 👋 I'm BESTA's automated assistant.\n\nType your question below, or choose an option:`, [
         { label: "↩ Return a product", value: "return" },
         { label: "🔄 Exchange a product", value: "exchange" },
         { label: "📋 Return & exchange policy", value: "policy" },
@@ -191,7 +186,7 @@ export function ChatWidget() {
         addUserMsg("📱 Use a different number");
         addBotMsg("Please enter your **10-digit mobile number**:");
       }
-    } else if (step === "exchange_mobile") {
+    } else if (step === "exchange_mobile" || step === "question_mobile") {
       if (value === "use_registered") {
         addUserMsg("✅ Yes, use this number");
         setData(d => ({ ...d, mobile: user?.mobile || "" }));
@@ -203,12 +198,68 @@ export function ChatWidget() {
     }
   }
 
+  async function askQuestion(question: string) {
+    const history = messages
+      .filter(m => m.text !== THINKING)
+      .slice(-8)
+      .map(m => ({ role: m.type === "user" ? "user" : "assistant", text: m.text.slice(0, 1000) }));
+    addUserMsg(question);
+    addBotMsg(THINKING);
+    setIsSubmitting(true);
+    setStep("menu");
+    let answer: ChatAnswer;
+    try {
+      const response = await apiRequest("POST", "/api/support/chat", { message: question, history });
+      answer = await response.json();
+    } catch {
+      answer = { reply: "Sorry, I can't answer right now. Share your mobile number and our team will call you back.", products: [], handoff: true };
+    }
+    setMessages(prev => [
+      ...prev.filter(m => m.text !== THINKING),
+      {
+        ...msg("bot", answer.reply, answer.handoff ? [
+          { label: "📞 Ask for a call back", value: "callback" },
+          { label: "🏠 Back to menu", value: "restart" },
+        ] : [{ label: "🏠 Back to menu", value: "restart" }]),
+        products: answer.products,
+      },
+    ]);
+    if (answer.handoff) setData({ ...EMPTY_DATA, type: "question", reason: question });
+    setIsSubmitting(false);
+  }
+
+  function askForCallback() {
+    addUserMsg("📞 Ask for a call back");
+    if (user?.mobile) {
+      addBotMsg(`Should we call your registered number **+91 ${user.mobile}**?`, [
+        { label: "✅ Yes, use this number", value: "use_registered" },
+        { label: "📱 Use a different number", value: "use_other" },
+      ]);
+    } else {
+      addBotMsg("Please enter your **10-digit mobile number**:");
+    }
+    setStep("question_mobile");
+  }
+
   function handleTextSubmit() {
     const val = inputValue.trim();
-    if (!val) return;
+    if (!val || isSubmitting) return;
     setInputValue("");
 
-    if (step === "return_order") {
+    if (!needsInput) {
+      if (step === "return_reason") handleButton(val);
+      else askQuestion(val);
+    } else if ((step === "return_order" || step === "exchange_order") && !/\d/.test(val)) {
+      // Order numbers always contain digits, so this is a question.
+      askQuestion(val);
+    } else if (step === "question_mobile") {
+      if (!MOBILE.test(val)) {
+        addBotMsg("That doesn't look like a valid 10-digit Indian mobile number. Please try again:");
+        return;
+      }
+      addUserMsg(val);
+      submitRequest({ ...data, mobile: val });
+    } else if (step === "return_order") {
       addUserMsg(val);
       setData(d => ({ ...d, orderNumber: val }));
       setTimeout(() => {
@@ -279,13 +330,21 @@ export function ChatWidget() {
       const response = await apiRequest("POST", "/api/support/request", {
         mobile: finalData.mobile,
         type: finalData.type,
-        orderNumber: finalData.orderNumber,
-        itemDescription: finalData.itemDescription,
+        orderNumber: finalData.orderNumber || "-",
+        itemDescription: finalData.itemDescription || "Question from the website chat",
         reason: finalData.reason,
         extraDetails: finalData.extraDetails,
       });
       const result = await response.json();
       setMessages(prev => prev.filter(m => m.text !== "Submitting your request..."));
+      if (finalData.type === "question") {
+        addBotMsg(
+          `✅ Your question has been sent to our team.\n\n🎫 Ticket Number: **${result.ticketNumber}**\n\nWe will call you on **+91 ${finalData.mobile}**. Our hours are Monday to Saturday, 10 AM to 7 PM.`,
+          [{ label: "🏠 Back to main menu", value: "restart" }]
+        );
+        setStep("return_done");
+        return;
+      }
       const typeLabel = finalData.type === "return" ? "Return" : "Exchange";
       addBotMsg(
         `✅ Your ${typeLabel} request has been submitted!\n\n🎫 Ticket Number: **${result.ticketNumber}**\n\nOur team will contact you on **+91 ${finalData.mobile}** within 24 hours.\n\n**Next steps:**\n• Keep the item ready for pickup\n• Our team will arrange a free pickup\n• Refund/exchange processed after inspection`,
@@ -304,9 +363,13 @@ export function ChatWidget() {
   }
 
   function handleButtonClick(value: string) {
+    if (value === "callback") {
+      askForCallback();
+      return;
+    }
     if (value === "restart") {
       addUserMsg("🏠 Back to main menu");
-      setData({ type: null, orderNumber: "", itemDescription: "", reason: "", extraDetails: "", mobile: "" });
+      setData(EMPTY_DATA);
       setTimeout(() => {
         addBotMsg("How else can I help you?", [
           { label: "↩ Return a product", value: "return" },
@@ -337,7 +400,8 @@ export function ChatWidget() {
 
   const needsInput = [
     "return_order", "return_item", "return_mobile",
-    "exchange_order", "exchange_item", "exchange_for", "exchange_mobile"
+    "exchange_order", "exchange_item", "exchange_for", "exchange_mobile",
+    "question_mobile"
   ].includes(step);
 
   const inputPlaceholder: Record<string, string> = {
@@ -348,6 +412,7 @@ export function ChatWidget() {
     exchange_item: "Describe the item...",
     exchange_for: "e.g. Size L, Blue colour...",
     exchange_mobile: "Enter 10-digit mobile number...",
+    question_mobile: "Enter 10-digit mobile number...",
   };
 
   if (!isOpen) {
@@ -375,7 +440,7 @@ export function ChatWidget() {
           </div>
           <div>
             <p className="text-white font-semibold text-sm">BESTA Support</p>
-            <p className="text-white/80 text-xs">Returns & Exchanges</p>
+            <p className="text-white/80 text-xs">Questions, returns & exchanges</p>
           </div>
         </div>
         <button
@@ -388,7 +453,7 @@ export function ChatWidget() {
       </div>
 
       <div className="flex-1 overflow-y-auto p-3 space-y-3 bg-gray-50">
-        {messages.map(m => (
+        {messages.map((m, i) => (
           <div key={m.id} className={`flex flex-col gap-1 ${m.type === "user" ? "items-end" : "items-start"}`}>
             <div className={`max-w-[85%] px-3 py-2 rounded-2xl text-sm leading-relaxed ${
               m.type === "user"
@@ -397,7 +462,24 @@ export function ChatWidget() {
             }`}>
               {renderText(m.text)}
             </div>
-            {m.buttons && m.buttons.length > 0 && (
+            {m.products && m.products.length > 0 && (
+              <div className="flex flex-col gap-1.5 w-[85%]">
+                {m.products.map(p => (
+                  <Link
+                    key={p.id}
+                    href={`/product/${p.id}`}
+                    onClick={() => setIsOpen(false)}
+                    data-testid={`link-chat-product-${p.id}`}
+                    className="flex items-center justify-between gap-3 text-sm px-3 py-2 bg-white border border-gray-200 rounded-xl hover:border-orange-400 transition-colors"
+                  >
+                    <span className="text-gray-800">{p.name}</span>
+                    <span className="font-semibold text-orange-600 shrink-0">₹{p.price}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
+            {/* Only the latest message keeps its buttons: older ones belong to a finished step. */}
+            {i === messages.length - 1 && m.buttons && m.buttons.length > 0 && (
               <div className="flex flex-wrap gap-1.5 max-w-[90%]">
                 {m.buttons.map(btn => (
                   <button
@@ -417,29 +499,29 @@ export function ChatWidget() {
         <div ref={bottomRef} />
       </div>
 
-      {needsInput && (
-        <div className="border-t border-gray-100 bg-white p-2 flex gap-2 items-center">
-          <input
-            ref={inputRef}
-            type="text"
-            value={inputValue}
-            onChange={e => setInputValue(e.target.value)}
-            onKeyDown={e => e.key === "Enter" && handleTextSubmit()}
-            placeholder={inputPlaceholder[step] || "Type your answer..."}
-            disabled={isSubmitting}
-            data-testid="input-chat-message"
-            className="flex-1 text-sm border border-gray-200 rounded-full px-4 py-2 outline-none focus:border-orange-400 transition-colors disabled:opacity-50"
-          />
-          <button
-            onClick={handleTextSubmit}
-            disabled={!inputValue.trim() || isSubmitting}
-            data-testid="button-chat-send"
-            className="w-9 h-9 bg-gradient-to-r from-orange-500 to-pink-500 rounded-full flex items-center justify-center text-white disabled:opacity-40 transition-opacity flex-shrink-0"
-          >
-            <Send className="w-4 h-4" />
-          </button>
-        </div>
-      )}
+      <div className="border-t border-gray-100 bg-white p-2 flex gap-2 items-center">
+        <input
+          ref={inputRef}
+          type="text"
+          value={inputValue}
+          onChange={e => setInputValue(e.target.value)}
+          onKeyDown={e => e.key === "Enter" && handleTextSubmit()}
+          placeholder={inputPlaceholder[step] || "Type your question..."}
+          aria-label="Your message"
+          maxLength={500}
+          data-testid="input-chat-message"
+          className="flex-1 text-sm border border-gray-200 rounded-full px-4 py-2 outline-none focus:border-orange-400 transition-colors disabled:opacity-50"
+        />
+        <button
+          onClick={handleTextSubmit}
+          disabled={!inputValue.trim() || isSubmitting}
+          aria-label="Send"
+          data-testid="button-chat-send"
+          className="w-9 h-9 bg-gradient-to-r from-orange-500 to-pink-500 rounded-full flex items-center justify-center text-white disabled:opacity-40 transition-opacity flex-shrink-0"
+        >
+          <Send className="w-4 h-4" />
+        </button>
+      </div>
     </div>
   );
 }
