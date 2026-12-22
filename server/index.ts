@@ -167,6 +167,21 @@ app.use("/api", hideCostPrice);
     )
   `).catch((err) => console.error("delivery_zones migration error:", err));
 
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS size_profiles (
+      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      gender TEXT,
+      height_cm NUMERIC,
+      weight_kg NUMERIC,
+      chest_cm NUMERIC,
+      waist_cm NUMERIC,
+      hip_cm NUMERIC,
+      shoe_size TEXT,
+      preferred_fit TEXT,
+      updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+    )
+  `).catch((err) => console.error("size_profiles migration error:", err));
+
   // Payment integrity: prevent a single Razorpay payment from being replayed
   // to mint multiple orders. Partial unique index ignores legacy/null rows.
   await db.execute(sql`

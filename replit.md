@@ -80,7 +80,7 @@ Full omni-channel fast-fashion e-commerce platform for the Indian market. Featur
 ### Smart Size Prediction
 - `GET /api/user/size-profile` - Get current user's size profile (auth)
 - `POST /api/user/size-profile` - Upsert user's size profile (auth)
-- `GET /api/products/:id/size-recommendation` - AI-powered size suggestion (OpenAI gpt-4o-mini + order history + measurements; falls back to rule-based)
+- `GET /api/products/:id/size-recommendation` - Size suggestion from order history, then saved measurements (auth; no AI call)
 
 ### Customer Orders
 - `POST /api/orders` - Place order (requires auth)
