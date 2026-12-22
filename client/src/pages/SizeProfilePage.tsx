@@ -57,8 +57,12 @@ export default function SizeProfilePage() {
     description: "Save your measurements to get smart size recommendations across BESTA.",
   });
 
-  const { data: profile, isLoading } = useQuery<UserSizeProfile | null>({
-    queryKey: ["/api/user/size-profile"],
+  // Keyed by customer, so a shared phone never shows someone else's measurements.
+  const profileKey = ["/api/user/size-profile", user?.id];
+  const { data: profile, isLoading, isError, refetch } = useQuery<UserSizeProfile | null>({
+    queryKey: profileKey,
+    queryFn: async () => (await apiRequest("GET", "/api/user/size-profile")).json(),
+    enabled: !!user,
   });
 
   const form = useForm<FormValues>({ defaultValues: EMPTY });
@@ -93,15 +97,19 @@ export default function SizeProfilePage() {
       const res = await apiRequest("POST", "/api/user/size-profile", payload);
       return res.json();
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/user/size-profile"] });
-      toast({ title: "Size profile saved", description: "We'll use this to recommend the right size on every product." });
+    onSuccess: (saved: UserSizeProfile) => {
+      queryClient.setQueryData(profileKey, saved);
+      queryClient.removeQueries({ queryKey: ["size-recommendation"] });
+      toast({ title: "Size profile saved", description: "We'll use this to suggest your size on product pages." });
       navigate("/account");
     },
     onError: (err: any) => {
-      const message = err?.message?.includes("401")
-        ? "Please sign in to save your size profile."
-        : err?.message ?? "Could not save profile.";
+      let message = "Could not save your size profile. Please try again.";
+      if (err?.message?.startsWith("401")) {
+        message = "Please sign in to save your size profile.";
+      } else if (err?.message?.startsWith("400: ")) {
+        try { message = JSON.parse(err.message.slice(5)).message ?? message; } catch { /* keep the general message */ }
+      }
       toast({ title: "Save failed", description: message, variant: "destructive" });
     },
   });
@@ -123,11 +131,16 @@ export default function SizeProfilePage() {
           Size Profile
         </h1>
         <p className="text-sm text-muted-foreground mb-10 leading-relaxed">
-          Save your measurements once. We'll combine them with your past orders and AI to recommend the right size on every product.
+          Save your measurements once. We'll use them with your past orders to suggest your size on product pages.
         </p>
 
-        {isLoading ? (
+        {isLoading || !user ? (
           <div className="h-64 bg-secondary animate-pulse" />
+        ) : isError ? (
+          <div className="text-sm" data-testid="size-profile-error">
+            We couldn't load your size profile.{" "}
+            <button type="button" className="underline" onClick={() => refetch()}>Try again</button>
+          </div>
         ) : (
           <form onSubmit={onSubmit} className="space-y-8" data-testid="form-size-profile">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
