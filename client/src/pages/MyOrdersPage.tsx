@@ -1,3 +1,4 @@
+import { usePageMeta } from "@/hooks/use-page-meta";
 import { useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -20,6 +21,7 @@ const statusColors: Record<string, string> = {
 };
 
 export default function MyOrdersPage() {
+  usePageMeta({ title: "My Orders — BESTA" });
   const [, navigate] = useLocation();
   const { isLoggedIn, isLoading: authLoading } = useAuth();
 

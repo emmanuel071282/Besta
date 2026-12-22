@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import {
   Loader2, ArrowLeft, Check, Truck, Package, Clock, XCircle, RotateCcw,
-  MapPin, ExternalLink, Navigation, PackageCheck, CircleDot, Warehouse
+  MapPin, ExternalLink, Navigation, PackageCheck, CircleDot
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Order, OrderItem } from "@shared/schema";
@@ -25,7 +25,6 @@ interface TrackingData {
 }
 
 interface FulfillmentData {
-  fulfilledFromStore: { name: string; city: string; state: string } | null;
   shiprocketOrderId?: string | null;
   awbNumber?: string | null;
   courierName?: string | null;
@@ -194,19 +193,9 @@ export default function OrderDetailPage() {
         </div>
 
         {/* Shipping & courier info */}
-        {(tracking?.awbNumber || fulfillment?.courierName || fulfillment?.fulfilledFromStore) && (
+        {(tracking?.awbNumber || fulfillment?.courierName) && (
           <div className="border border-border p-5 mb-6">
             <h2 className="text-sm font-semibold uppercase tracking-widest mb-3">Shipping Details</h2>
-
-            {fulfillment?.fulfilledFromStore && (
-              <div className="flex items-start gap-2 mb-3">
-                <Warehouse className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
-                <div>
-                  <p className="text-sm">Shipping from <span className="font-medium">{fulfillment.fulfilledFromStore.name}</span></p>
-                  <p className="text-xs text-muted-foreground">{fulfillment.fulfilledFromStore.city}, {fulfillment.fulfilledFromStore.state}</p>
-                </div>
-              </div>
-            )}
 
             {(tracking?.courierName || fulfillment?.courierName) && (
               <div className="flex items-center gap-2 mb-2">
@@ -303,6 +292,12 @@ export default function OrderDetailPage() {
             </div>
           </div>
         </div>
+
+        {order.paymentStatus === "paid" && (
+          <a href={`/api/orders/${order.id}/invoice`} target="_blank" rel="noopener noreferrer" data-testid="link-invoice" className="block text-center border border-foreground px-6 py-3 mb-6 text-xs uppercase tracking-widest font-semibold">
+            View GST invoice
+          </a>
+        )}
 
         {/* Delivery address */}
         <div className="border border-border p-5">

@@ -3,8 +3,7 @@ import { useCart } from "@/hooks/use-cart";
 import { useWishlist } from "@/hooks/use-wishlist";
 import { useAuth } from "@/hooks/use-auth";
 import { useSearch } from "@/hooks/use-search";
-import { ShoppingBag, Search, Menu, X, Heart, ChevronDown, User, Loader2, Camera } from "lucide-react";
-import { VisualSearchModal } from "@/components/VisualSearchModal";
+import { ShoppingBag, Search, Menu, X, Heart, ChevronDown, User, Loader2 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { SUBCATEGORIES, isGroupedSubcategories } from "@shared/schema";
@@ -21,7 +20,6 @@ export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [expandedMobileCategory, setExpandedMobileCategory] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [visualSearchOpen, setVisualSearchOpen] = useState(false);
   const [activeResult, setActiveResult] = useState(-1);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const { query, setQuery, results, isFetching, hasQuery } = useSearch();
@@ -212,24 +210,16 @@ export function Navbar() {
             {searchOpen ? <X className="w-5 h-5" /> : <Search className="w-5 h-5" />}
           </button>
 
-          <button
-            aria-label="Visual search"
-            data-testid="button-visual-search"
-            className="p-2 text-muted-foreground hover:text-foreground transition-colors"
-            onClick={() => setVisualSearchOpen(true)}
-          >
-            <Camera className="w-5 h-5" />
-          </button>
-
           <Link
             href={isLoggedIn ? "/account" : "/login"}
             className="p-2 text-muted-foreground hover:text-foreground transition-colors"
             data-testid="link-account"
+            aria-label="Account"
           >
             <User className={cn("w-5 h-5", isLoggedIn && "fill-foreground text-foreground")} />
           </Link>
 
-          <Link href="/wishlist" className="p-2 relative text-foreground hover:opacity-70 transition-opacity">
+          <Link href="/wishlist" aria-label="Wishlist" className="p-2 relative text-foreground hover:opacity-70 transition-opacity">
             <Heart className={cn("w-5 h-5", wishlistItems.length > 0 && "fill-foreground")} />
             {wishlistItems.length > 0 && (
               <span className="absolute top-0 right-0 bg-primary text-primary-foreground text-[10px] font-bold h-4 w-4 rounded-full flex items-center justify-center translate-x-1 -translate-y-1">
@@ -240,6 +230,7 @@ export function Navbar() {
 
           <button
             data-testid="button-cart"
+            aria-label="Shopping bag"
             className="p-2 relative text-foreground hover:opacity-70 transition-opacity"
             onClick={() => setCartOpen(true)}
           >
@@ -367,7 +358,6 @@ export function Navbar() {
         </div>
       )}
 
-      <VisualSearchModal open={visualSearchOpen} onOpenChange={setVisualSearchOpen} />
     </header>
   );
 }

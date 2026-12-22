@@ -7,12 +7,16 @@ import type { Store } from "@shared/schema";
 
 export default function StoresPage() {
   const [showForm, setShowForm] = useState(false);
+  const [showInactive, setShowInactive] = useState(false);
   const [editingStore, setEditingStore] = useState<Store | null>(null);
   const [form, setForm] = useState({ name: "", city: "", state: "", pincode: "", address: "", phone: "", isActive: true });
 
   const { data: allStores, isLoading } = useQuery<Store[]>({
     queryKey: ["/api/admin/stores"],
   });
+  const activeStores = allStores?.filter((s) => s.isActive) ?? [];
+  const inactiveStores = allStores?.filter((s) => !s.isActive) ?? [];
+  const visibleStores = showInactive ? [...activeStores, ...inactiveStores] : activeStores;
 
   const createMutation = useMutation({
     mutationFn: async (data: typeof form) => {
@@ -78,7 +82,7 @@ export default function StoresPage() {
       <div className="mb-8 flex items-end justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight" data-testid="text-admin-stores-title">Stores</h1>
-          <p className="text-muted-foreground text-sm mt-1">Manage retail outlets across India</p>
+          <p className="text-muted-foreground text-sm mt-1">Warehouse and retail outlets. Inactive stores are kept for later but hidden here and never used for orders.</p>
         </div>
         <button
           onClick={() => { resetForm(); setShowForm(!showForm); }}
@@ -136,8 +140,12 @@ export default function StoresPage() {
       {isLoading ? (
         <div className="flex justify-center py-16"><Loader2 className="w-6 h-6 animate-spin" /></div>
       ) : (
+        <>
+        {activeStores.length === 0 && (
+          <p className="text-sm text-muted-foreground mb-4" data-testid="text-no-active-stores">No active stores or warehouses.</p>
+        )}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {allStores?.map((store) => (
+          {visibleStores.map((store) => (
             <div key={store.id} className="bg-background border border-border p-5" data-testid={`card-store-${store.id}`}>
               <div className="flex items-start justify-between mb-3">
                 <div>
@@ -182,6 +190,16 @@ export default function StoresPage() {
             </div>
           ))}
         </div>
+        {inactiveStores.length > 0 && (
+          <button
+            onClick={() => setShowInactive(!showInactive)}
+            data-testid="button-toggle-inactive-stores"
+            className="mt-6 text-xs uppercase tracking-widest font-semibold text-muted-foreground hover:text-foreground"
+          >
+            {showInactive ? "Hide inactive stores" : `Show inactive stores (${inactiveStores.length})`}
+          </button>
+        )}
+        </>
       )}
     </AdminLayout>
   );

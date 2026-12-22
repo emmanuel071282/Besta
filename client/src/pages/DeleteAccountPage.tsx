@@ -1,8 +1,10 @@
+import { usePageMeta } from "@/hooks/use-page-meta";
 import { useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2, CheckCircle2 } from "lucide-react";
 
 export default function DeleteAccountPage() {
+  usePageMeta({ title: "Delete Account — BESTA", description: "Ask BESTA to delete your account and personal data." });
   const { user, isLoggedIn } = useAuth();
   const [mobile, setMobile] = useState("");
   const [reason, setReason] = useState("");

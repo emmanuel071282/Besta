@@ -23,7 +23,7 @@ export function CartDrawer() {
               <ShoppingBag className="w-16 h-16 stroke-1" />
               <div>
                 <p className="text-lg font-medium">Your bag is empty</p>
-                <p className="text-sm">Items remain in your bag for 60 minutes, and then they're moved to your Saved items.</p>
+                <p className="text-sm">Add something you love to see it here.</p>
               </div>
               <Button 
                 variant="outline" 
@@ -100,10 +100,10 @@ export function CartDrawer() {
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Delivery</span>
-                <span className="text-green-800 font-medium">Free</span>
+                <span className="text-muted-foreground">{cartTotal >= 1500 ? "Free" : "Calculated at checkout"}</span>
               </div>
               <div className="flex justify-between font-semibold text-lg pt-2 border-t border-border/50">
-                <span>Total</span>
+                <span>Total before delivery</span>
                 <span>₹{cartTotal.toLocaleString('en-IN')}</span>
               </div>
             </div>

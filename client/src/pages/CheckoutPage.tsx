@@ -1,3 +1,4 @@
+import { usePageMeta } from "@/hooks/use-page-meta";
 import { useCart } from "@/hooks/use-cart";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
@@ -45,9 +46,12 @@ const INDIAN_STATES = [
   "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland",
   "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura",
   "Uttar Pradesh", "Uttarakhand", "West Bengal",
+  "Andaman and Nicobar Islands", "Chandigarh", "Dadra and Nagar Haveli and Daman and Diu",
+  "Jammu and Kashmir", "Ladakh", "Lakshadweep", "Puducherry",
 ];
 
 export default function CheckoutPage() {
+  usePageMeta({ title: "Checkout — BESTA" });
   const { items, cartTotal, clearCart } = useCart();
   const { isLoggedIn, user } = useAuth();
   const { toast } = useToast();
@@ -275,7 +279,7 @@ export default function CheckoutPage() {
             </p>
           )}
           <p className="text-sm text-muted-foreground mb-8">
-            You will receive an order confirmation on your registered email/phone shortly.
+            You can track it and download your invoice from My Orders.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Link href="/orders" data-testid="link-view-orders" className="inline-block border border-foreground px-8 py-3.5 text-xs uppercase tracking-widest font-semibold hover:bg-foreground hover:text-background transition-colors">
@@ -467,7 +471,7 @@ export default function CheckoutPage() {
               
               <ul className="space-y-4 mb-6">
                 {items.map((item) => (
-                  <li key={item.product.id} className="flex gap-3">
+                  <li key={`${item.product.id}-${item.selectedSize ?? ""}`} className="flex gap-3">
                     <div className="w-14 h-18 bg-secondary shrink-0 overflow-hidden">
                       <img src={item.product.imageUrl} alt={item.product.name} className="w-full h-full object-cover" />
                     </div>
@@ -561,6 +565,12 @@ export default function CheckoutPage() {
                   )}
                   Pay ₹{finalTotal.toLocaleString('en-IN')}
                 </Button>
+              )}
+
+              {step === "payment" && (
+                <p className="text-xs text-center text-muted-foreground mt-3">
+                  By paying you agree to our <Link href="/terms" className="underline">Terms</Link> and <Link href="/exchange-policy" className="underline">Returns &amp; Exchange Policy</Link>.
+                </p>
               )}
 
               <div className="flex items-center justify-center gap-2 mt-4 text-[11px] text-muted-foreground">

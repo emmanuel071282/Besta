@@ -14,8 +14,9 @@ import { db } from "./db";
 import { eq, and, desc, sum, sql } from "drizzle-orm";
 import { inventory } from "@shared/schema";
 import { createRazorpayOrder, verifyPaymentSignature, getRazorpayKeyId, isRazorpayConfigured, fetchRazorpayOrder, requireRazorpayConfigured } from "./payment";
-import { getDeliverySlots, computeDeliveryFee } from "./delivery";
+import { getDeliverySlots, computeDeliveryFee, checkPincodeServiceability } from "./delivery";
 import { buildInvoiceData, generateInvoiceHTML, generateInvoiceNumber, calculateGST, sendInvoiceWhatsApp, sendInvoiceEmail } from "./invoice";
+import { pickDefaultStoreId } from "./default-store";
 import {
   isShiprocketConfigured,
   createShiprocketOrder,
@@ -62,6 +63,8 @@ const otpSendLimiter = createRateLimiter(5, 15 * 60 * 1000);
 const otpVerifyLimiter = createRateLimiter(10, 15 * 60 * 1000);
 // 5 PIN login attempts per IP per 15 minutes
 const pinLoginLimiter = createRateLimiter(5, 15 * 60 * 1000);
+// 10 support or deletion requests per IP per 15 minutes
+const supportLimiter = createRateLimiter(10, 15 * 60 * 1000);
 
 // Clean up expired entries every 30 minutes to prevent memory leak
 setInterval(() => {
@@ -351,7 +354,7 @@ export async function registerRoutes(
     next();
   };
 
-  app.post("/api/support/request", async (req, res) => {
+  app.post("/api/support/request", supportLimiter, async (req, res) => {
     try {
       const schema = z.object({
         mobile: z.string().regex(/^[6-9]\d{9}$/, "Invalid mobile number"),
@@ -375,7 +378,7 @@ export async function registerRoutes(
 
   // Account deletion request (required by Google Play). Logged-in users are
   // matched by session; others give the mobile number on their account.
-  app.post("/api/account/delete-request", async (req, res) => {
+  app.post("/api/account/delete-request", supportLimiter, async (req, res) => {
     try {
       const schema = z.object({
         mobile: z.string().regex(/^[6-9]\d{9}$/, "Enter the 10-digit mobile number on your account").optional(),
@@ -601,10 +604,9 @@ export async function registerRoutes(
       const sizeBarcodes = generateSizeBarcodes(barcode, (parsed.data.sizes as string[]) || []);
       const updated = await storage.updateProduct(product.id, { barcode, sizeBarcodes } as any);
 
-      // Create per-size inventory records using the first store as default
+      // Create per-size inventory records in the default (first active) store
       if (sizeQty && Object.keys(sizeQty).length > 0) {
-        const stores = await storage.getStores();
-        const defaultStoreId = stores[0]?.id;
+        const defaultStoreId = pickDefaultStoreId(await storage.getStores());
         if (defaultStoreId) {
           await Promise.all(
             Object.entries(sizeQty).map(([size, quantity]) =>
@@ -889,6 +891,17 @@ export async function registerRoutes(
     res.json({ ...order, items });
   });
 
+  // GST invoice for the customer's own paid order
+  app.get("/api/orders/:id/invoice", requireAuth, async (req, res) => {
+    const user = (req as any).user;
+    const order = await storage.getOrder(Number(req.params.id));
+    if (!order || order.userId !== user.id || order.paymentStatus !== "paid" || !order.invoiceNumber) {
+      return res.status(404).json({ message: "Invoice not found" });
+    }
+    const items = await storage.getOrderItems(order.id);
+    res.type("html").send(generateInvoiceHTML(buildInvoiceData(order, items, user, await storage.getProducts())));
+  });
+
   app.get(api.products.list.path, async (req, res) => {
     const productsList = await storage.getProducts();
     res.json(productsList);
@@ -941,7 +954,7 @@ export async function registerRoutes(
   const paymentOrderSchema = z.object({
     items: z.array(z.object({
       productId: z.number(),
-      quantity: z.number().min(1),
+      quantity: z.number().int().min(1),
       size: z.string().optional(),
     })).min(1),
     shippingName: z.string().min(1),
@@ -954,10 +967,55 @@ export async function registerRoutes(
     deliverySlot: z.enum(["standard", "express"]).optional(),
   });
 
+  // Courier answer for a pincode, or null when Shiprocket is off or not answering.
+  const courierCache = new Map<string, { at: number; value: { serviceable: boolean; days: number } }>();
+  async function courierEstimate(pincode: string): Promise<{ serviceable: boolean; days: number } | null> {
+    if (!isShiprocketConfigured() || !/^\d{6}$/.test(pincode)) return null;
+    const hit = courierCache.get(pincode);
+    if (hit && Date.now() - hit.at < 60 * 60 * 1000) return hit.value;
+    try {
+      const couriers = await checkServiceability("380054", pincode); // Ahmedabad warehouse
+      const days = couriers.map((c) => c.estimatedDays).filter((d) => d > 0);
+      const value = { serviceable: couriers.length > 0, days: days.length ? Math.min(...days) : 5 };
+      if (courierCache.size > 5000) courierCache.clear();
+      courierCache.set(pincode, { at: Date.now(), value });
+      return value;
+    } catch (err) {
+      console.error("[Delivery] courier check failed:", err);
+      return null;
+    }
+  }
+
+  // Delivery date and fee shown on product pages
+  app.get("/api/delivery/check/:pincode", async (req, res) => {
+    try {
+      const pincode = String(req.params.pincode || "").trim();
+      const estimate = await checkPincodeServiceability(pincode);
+      const courier = estimate.serviceable ? await courierEstimate(pincode) : null;
+      if (courier && !courier.serviceable) {
+        return res.json({ serviceable: false, pincode, message: "Sorry, we don't deliver to this pincode yet. We're expanding soon!" });
+      }
+      res.json({ ...estimate, expressFee: null, deliveryDays: courier ? courier.days + 2 : estimate.deliveryDays });
+    } catch (err) {
+      console.error("[Delivery] check failed:", err);
+      res.status(500).json({ message: "Could not check delivery." });
+    }
+  });
+
   // Delivery slots for a pincode (same data the server uses to price delivery)
   app.get("/api/delivery/slots/:pincode", async (req, res) => {
     try {
-      res.json(await getDeliverySlots(String(req.params.pincode || "").trim()));
+      const pincode = String(req.params.pincode || "").trim();
+      const result = await getDeliverySlots(pincode);
+      const courier = await courierEstimate(pincode);
+      if (courier?.serviceable) {
+        for (const slot of result.slots) {
+          if (slot.id !== "standard") continue;
+          slot.estimatedDays = `${courier.days}-${courier.days + 2}`;
+          slot.description = `Delivered in ${slot.estimatedDays} business days`;
+        }
+      }
+      res.json(result);
     } catch (err) {
       console.error("[Delivery] slots failed:", err);
       res.status(500).json({ serviceable: false, slots: [], message: "Could not load delivery slots." });
@@ -986,6 +1044,25 @@ export async function registerRoutes(
           return res.status(400).json({ message: `Invalid product in cart (id ${item.productId})` });
         }
         subtotal += Number(product.price) * item.quantity;
+      }
+
+      // Never take money for something we cannot send.
+      const wanted = new Map<string, { productId: number; size?: string; quantity: number }>();
+      for (const item of items) {
+        const key = `${item.productId}|${item.size ?? ""}`;
+        const line = wanted.get(key) ?? { productId: item.productId, size: item.size, quantity: 0 };
+        line.quantity += item.quantity;
+        wanted.set(key, line);
+      }
+      for (const line of Array.from(wanted.values())) {
+        const free = await storage.getSellableStock(line.productId, line.size);
+        if (free < line.quantity) {
+          const name = productById.get(line.productId)!.name;
+          const size = line.size && line.size !== "Free Size" ? ` in size ${line.size}` : "";
+          return res.status(409).json({
+            message: free > 0 ? `Only ${free} left of ${name}${size}. Please change the quantity.` : `${name}${size} is out of stock. Please remove it from your bag.`,
+          });
+        }
       }
 
       const { fee: deliveryFee, slot: chosenSlot } = await computeDeliveryFee(shippingPincode, deliverySlot ?? "standard", subtotal);
@@ -1020,7 +1097,7 @@ export async function registerRoutes(
         razorpaySignature: z.string(),
         items: z.array(z.object({
           productId: z.number(),
-          quantity: z.number().min(1),
+          quantity: z.number().int().min(1),
           size: z.string().optional(),
         })).min(1),
         shippingName: z.string().min(1),
@@ -1111,7 +1188,7 @@ export async function registerRoutes(
         totalGST += gst.totalGST;
       }
 
-      const invoiceNumber = generateInvoiceNumber();
+      const invoiceNumber = await generateInvoiceNumber();
       const orderNumber = `BESTA-${Date.now()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
 
       // Create order in DB
@@ -1139,7 +1216,7 @@ export async function registerRoutes(
       // ---------------------------------------------------------------
       // Nearest-store fulfillment — pick the closest store with stock
       // ---------------------------------------------------------------
-      const cartItems = items.map(i => ({ productId: i.productId, quantity: i.quantity }));
+      const cartItems = items.map(i => ({ productId: i.productId, quantity: i.quantity, size: i.size }));
       const nearestStore = await storage.findNearestStoreWithStock(cartItems, shippingPincode);
 
       let fulfilledStoreId: number | null = null;
@@ -1154,16 +1231,16 @@ export async function registerRoutes(
 
         // If nearest store doesn't have this specific item, fall back to any store
         if (fulfilledStoreId) {
-          const inv = await storage.getInventoryByProductAndStore(item.productId, fulfilledStoreId);
+          const inv = await storage.getInventoryByProductAndStore(item.productId, fulfilledStoreId, item.size);
           if (!inv || (inv.quantity - inv.reservedQty) < item.quantity) {
             // Fallback: find any store that has this item
             const allInv = await storage.getInventory({ productId: item.productId });
-            const fallbackStore = allInv.find(i => (i.quantity - i.reservedQty) >= item.quantity);
+            const fallbackStore = allInv.find(i => (!item.size || i.size === item.size || !i.size) && (i.quantity - i.reservedQty) >= item.quantity);
             assignedStoreId = fallbackStore?.storeId || null;
           }
         } else {
           const allInv = await storage.getInventory({ productId: item.productId });
-          const fallbackStore = allInv.find(i => (i.quantity - i.reservedQty) >= item.quantity);
+          const fallbackStore = allInv.find(i => (!item.size || i.size === item.size || !i.size) && (i.quantity - i.reservedQty) >= item.quantity);
           assignedStoreId = fallbackStore?.storeId || null;
         }
 
@@ -1179,7 +1256,7 @@ export async function registerRoutes(
 
         // Deduct inventory
         if (assignedStoreId) {
-          const inv = await storage.getInventoryByProductAndStore(item.productId, assignedStoreId);
+          const inv = await storage.getInventoryByProductAndStore(item.productId, assignedStoreId, item.size);
           if (inv) {
             await storage.updateInventoryQuantity(inv.id, inv.quantity - item.quantity);
           }
@@ -1282,81 +1359,22 @@ export async function registerRoutes(
     }
   });
 
-  // ---------------------------------------------------------------------------
-  // Pincode serviceability check
-  // ---------------------------------------------------------------------------
-  // Serviceable pin-ranges are derived from the store cities seeded in the DB.
-  // The app also supports a static allow-list of metro-area prefixes for fast
-  // client-side feedback before the full store-level stock check.
-  // ---------------------------------------------------------------------------
-
-  const SERVICEABLE_PIN_PREFIXES = [
-    // Gujarat (home state — always serviceable)
-    "36", "37", "38", "39",
-    // Mumbai / Maharashtra
-    "40", "41",
-    // Delhi NCR
-    "11",
-    // Bangalore / Karnataka
-    "56",
-    // Chennai / Tamil Nadu
-    "60",
-    // Kolkata / West Bengal
-    "70",
-    // Hyderabad / Telangana
-    "50",
-    // Pune
-    "41",
-    // Jaipur / Rajasthan
-    "30", "31", "32", "33", "34",
-    // Lucknow / Uttar Pradesh
-    "20", "21", "22", "23", "24", "25", "26", "27", "28",
-  ];
-
-  // De-duplicate for fast Set lookup
-  const serviceablePrefixes = new Set(SERVICEABLE_PIN_PREFIXES);
-
+  // Pincode serviceability check (checkout)
   app.get("/api/pincode/check", async (req, res) => {
     const pincode = String(req.query.pincode ?? "").trim();
     if (!/^\d{6}$/.test(pincode)) {
       return res.status(400).json({ serviceable: false, message: "Enter a valid 6-digit pincode" });
     }
 
-    // If Shiprocket is configured, check real courier serviceability
-    if (isShiprocketConfigured()) {
-      try {
-        // Use Ahmedabad warehouse as default pickup for serviceability check
-        const couriers = await checkServiceability("380054", pincode);
-        if (couriers.length > 0) {
-          const fastest = couriers.reduce((a, b) => a.estimatedDays < b.estimatedDays ? a : b);
-          const cheapest = couriers.reduce((a, b) => a.rate < b.rate ? a : b);
-          return res.json({
-            serviceable: true,
-            estimatedDays: `${fastest.estimatedDays}-${fastest.estimatedDays + 2}`,
-            message: `Delivery available via ${fastest.courierName} — estimated ${fastest.estimatedDays}-${fastest.estimatedDays + 2} business days`,
-            courierOptions: couriers.length,
-          });
-        }
-        return res.json({
-          serviceable: false,
-          message: "Sorry, we don't deliver to this pincode yet. We're expanding soon!",
-        });
-      } catch {
-        // Fall through to static check
-      }
+    const courier = await courierEstimate(pincode);
+    if (courier?.serviceable) {
+      const range = `${courier.days}-${courier.days + 2}`;
+      return res.json({ serviceable: true, estimatedDays: range, message: `Delivery available, estimated ${range} business days` });
     }
-
-    // Fallback: static prefix-based check
-    const prefix = pincode.substring(0, 2);
-    const serviceable = serviceablePrefixes.has(prefix);
-    if (serviceable) {
-      return res.json({
-        serviceable: true,
-        estimatedDays: prefix.startsWith("3") ? "2-4" : "4-7",
-        message: prefix.startsWith("3")
-          ? "Delivery available — estimated 2-4 business days"
-          : "Delivery available — estimated 4-7 business days",
-      });
+    // Courier check unavailable: use the same table that prices delivery.
+    const estimate = courier ? null : await checkPincodeServiceability(pincode);
+    if (estimate?.serviceable) {
+      return res.json({ serviceable: true, estimatedDays: String(estimate.deliveryDays), message: estimate.message });
     }
     return res.json({
       serviceable: false,
@@ -1432,13 +1450,8 @@ export async function registerRoutes(
       return res.status(404).json({ message: "Order not found" });
     }
 
-    let store = null;
-    if (order.fulfilledFromStoreId) {
-      store = await storage.getStore(order.fulfilledFromStoreId);
-    }
-
+    // Customers never see which store or warehouse ships their order.
     res.json({
-      fulfilledFromStore: store ? { name: store.name, city: store.city, state: store.state } : null,
       shiprocketOrderId: order.shiprocketOrderId,
       awbNumber: order.awbNumber,
       courierName: order.courierName,
@@ -1578,8 +1591,12 @@ export async function registerRoutes(
     const delivery = String(req.query.delivery || "");
     if (!pickup || !delivery) return res.status(400).json({ message: "pickup and delivery pincodes required" });
 
-    const couriers = await checkServiceability(pickup, delivery);
-    res.json({ couriers });
+    try {
+      res.json({ couriers: await checkServiceability(pickup, delivery) });
+    } catch (err) {
+      console.error(err);
+      res.status(502).json({ message: "Shiprocket did not answer. Please try again." });
+    }
   });
 
   // Admin: Cancel Shiprocket order
@@ -1604,8 +1621,8 @@ export async function registerRoutes(
 
   // Sitemap — helps search engines discover all pages
   app.get("/sitemap.xml", async (_req, res) => {
-    const base = process.env.SITE_URL || "https://besta.fashion";
-    const staticPaths = ["/", "/exchange-policy",
+    const base = process.env.SITE_URL || "https://bestafashion.in";
+    const staticPaths = ["/", "/exchange-policy", "/shipping-policy", "/contact", "/terms", "/privacy",
       "/category/Mens", "/category/Ladies", "/category/Kids",
       "/category/Accessories", "/category/Footwear", "/category/Cosmetics"];
 

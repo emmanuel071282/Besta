@@ -1,3 +1,4 @@
+import { usePageMeta } from "@/hooks/use-page-meta";
 import { Package, RotateCcw, Clock, ShieldCheck, AlertTriangle, Truck, CheckCircle2, XCircle, HelpCircle } from "lucide-react";
 
 const EXCHANGE_STEPS = [
@@ -65,6 +66,7 @@ const FAQ_ITEMS = [
 ];
 
 export default function ExchangePolicyPage() {
+  usePageMeta({ title: "Returns & Exchange Policy — BESTA", description: "How returns, exchanges and refunds work at BESTA." });
   return (
     <div className="min-h-screen bg-background pt-28 pb-20">
       <div className="container mx-auto px-4 md:px-6 max-w-4xl">

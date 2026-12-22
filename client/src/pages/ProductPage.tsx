@@ -13,21 +13,14 @@ import {
   AccordionTrigger 
 } from "@/components/ui/accordion";
 import { useEffect, useState } from "react";
-import { Check, Heart, Sparkles } from "lucide-react";
+import { Check, Heart } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getSizesForProduct } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { PincodeChecker } from "@/components/PincodeChecker";
 import { usePageMeta } from "@/hooks/use-page-meta";
-import { useQuery } from "@tanstack/react-query";
+import NotFound from "@/pages/not-found";
 import { Link } from "wouter";
-
-type SizeRec = {
-  recommendedSize: string | null;
-  confidence: "low" | "medium" | "high";
-  reason: string;
-  source: "ai" | "history" | "measurements" | "none";
-};
 
 export default function ProductPage() {
   const [, params] = useRoute("/product/:id");
@@ -55,17 +48,6 @@ export default function ProductPage() {
   })();
 
   useEffect(() => { setActiveImageIdx(0); }, [product?.id, activeColorIdx]);
-
-  const { data: sizeRec } = useQuery<SizeRec>({
-    queryKey: ["/api/products", id, "size-recommendation"],
-    enabled: !!id,
-  });
-
-  useEffect(() => {
-    if (sizeRec?.recommendedSize && !selectedSize) {
-      setSelectedSize(sizeRec.recommendedSize);
-    }
-  }, [sizeRec?.recommendedSize]);
 
   usePageMeta({
     title: product ? `${product.name} — BESTA` : "BESTA - Fashion Shopping",
@@ -102,12 +84,28 @@ export default function ProductPage() {
     );
   }
 
+  if (!isLoading && !product) return <NotFound title="Product not found" />;
+
   const filteredRelated = relatedProducts
     ?.filter(p => p.id !== product?.id)
     .slice(0, 4) || [];
 
   return (
     <div className="min-h-screen bg-background pt-28 pb-20">
+      {product && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Product",
+            name: product.name,
+            description: product.description,
+            image: new URL(product.imageUrl, window.location.origin).href,
+            brand: { "@type": "Brand", name: "BESTA" },
+            offers: { "@type": "Offer", priceCurrency: "INR", price: String(product.price), url: `${window.location.origin}/product/${product.id}` },
+          }).replace(/</g, "\\u003c") }}
+        />
+      )}
       <div className="container mx-auto px-4 md:px-6">
         
         <div className="flex flex-col lg:flex-row gap-12 lg:gap-20 mb-24">
@@ -168,9 +166,10 @@ export default function ProductPage() {
                   {product.name}
                 </h1>
                 
-                <p className="text-3xl font-bold tracking-tight mb-8" data-testid="text-product-price">
+                <p className="text-3xl font-bold tracking-tight" data-testid="text-product-price">
                   ₹{Number(product.price).toLocaleString('en-IN')}
                 </p>
+                <p className="text-xs text-muted-foreground mt-1 mb-8">Inclusive of all taxes</p>
 
                 <p className="text-muted-foreground leading-relaxed mb-8">
                   {product.description}
@@ -203,36 +202,8 @@ export default function ProductPage() {
                       )}
                     </div>
 
-                    {sizeRec?.recommendedSize ? (
-                      <div
-                        className="mb-3 flex items-start gap-2 border border-foreground/20 bg-secondary px-3 py-2.5 text-xs"
-                        data-testid="badge-size-recommendation"
-                      >
-                        <Sparkles className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-                        <div className="flex-1">
-                          <div className="font-semibold uppercase tracking-widest">
-                            Recommended: {sizeRec.recommendedSize}
-                            <span className="ml-2 font-normal text-muted-foreground normal-case tracking-normal">
-                              ({sizeRec.confidence} confidence)
-                            </span>
-                          </div>
-                          <div className="text-muted-foreground mt-0.5 normal-case tracking-normal leading-relaxed">
-                            {sizeRec.reason}
-                          </div>
-                        </div>
-                      </div>
-                    ) : sizeRec && sizeRec.source === "none" ? (
-                      <div className="mb-3 text-xs text-muted-foreground">
-                        <Link href="/account/size-profile" className="underline hover:no-underline" data-testid="link-size-profile">
-                          Set up your size profile
-                        </Link>{" "}
-                        for smart recommendations.
-                      </div>
-                    ) : null}
-
                     <div className="flex flex-wrap gap-2" data-testid="size-selector">
                       {availableSizes.map((size) => {
-                        const isRec = sizeRec?.recommendedSize === size;
                         return (
                           <button
                             key={size}
@@ -243,15 +214,10 @@ export default function ProductPage() {
                               "relative min-w-[48px] px-3 py-2.5 text-sm font-medium border transition-colors text-center",
                               selectedSize === size
                                 ? "border-foreground bg-foreground text-background"
-                                : isRec
-                                  ? "border-foreground hover:bg-foreground hover:text-background"
-                                  : "border-border hover:border-foreground"
+                                : "border-border hover:border-foreground"
                             )}
                           >
                             {size}
-                            {isRec && selectedSize !== size && (
-                              <Sparkles className="absolute -top-1.5 -right-1.5 w-3 h-3 fill-foreground" />
-                            )}
                           </button>
                         );
                       })}
@@ -294,8 +260,7 @@ export default function ProductPage() {
                       Details & Fit
                     </AccordionTrigger>
                     <AccordionContent className="text-muted-foreground leading-relaxed">
-                      Regular fit. True to size. Designed with a clean silhouette for versatile styling.
-                      The model is 185cm and wearing size Medium.
+                      {product.description}
                     </AccordionContent>
                   </AccordionItem>
                   <AccordionItem value="materials" className="border-border">
@@ -303,7 +268,7 @@ export default function ProductPage() {
                       Materials & Care
                     </AccordionTrigger>
                     <AccordionContent className="text-muted-foreground leading-relaxed">
-                      100% Premium Cotton. Machine wash cold with like colors. Do not bleach. Tumble dry low. Warm iron if needed.
+                      Please follow the care label on the garment.
                     </AccordionContent>
                   </AccordionItem>
                   <AccordionItem value="shipping" className="border-border">
@@ -312,7 +277,8 @@ export default function ProductPage() {
                     </AccordionTrigger>
                     <AccordionContent className="text-muted-foreground leading-relaxed">
                       Free standard shipping on orders over ₹1500. Return within 10 days or exchange within 30 days of delivery, with free pickup.
-                      Items must be unworn with tags attached.
+                      Items must be unworn with tags attached.{" "}
+                      See the <Link href="/shipping-policy" className="underline">Shipping Policy</Link> and <Link href="/exchange-policy" className="underline">Returns &amp; Exchange Policy</Link>.
                     </AccordionContent>
                   </AccordionItem>
                 </Accordion>

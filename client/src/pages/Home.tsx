@@ -1,7 +1,7 @@
 import { Link } from "wouter";
 import { useProducts } from "@/hooks/use-products";
 import { ProductCard, ProductCardSkeleton } from "@/components/product/ProductCard";
-import { ArrowRight, Sparkles, IndianRupee, RotateCcw, Store } from "lucide-react";
+import { ArrowRight, Sparkles, IndianRupee, RotateCcw, ShieldCheck } from "lucide-react";
 import type { Product } from "@shared/schema";
 
 type Shortcut = {
@@ -31,7 +31,7 @@ const PROMISES = [
   { icon: Sparkles, title: "New drops every week", text: "Fresh styles land every week, so there's always something new." },
   { icon: IndianRupee, title: "Honest prices", text: "Trend-right fashion without the big-brand mark-up." },
   { icon: RotateCcw, title: "10-day returns, 30-day exchange", text: "Free doorstep pickup if something doesn't work out." },
-  { icon: Store, title: "Online & in store", text: "Shop here or try it on at a BESTA store near you." },
+  { icon: ShieldCheck, title: "Secure checkout", text: "Pay safely by UPI, card, net banking or wallet." },
 ];
 
 function SectionHeader({ eyebrow, title, href, linkLabel = "View all" }: { eyebrow: string; title: string; href?: string; linkLabel?: string }) {
@@ -62,7 +62,7 @@ export default function Home() {
   // No sales ranking is stored yet, so show the next 8 styles after "Just In".
   const rest = newest.slice(8, 16);
   // Keep full rows of 4 on desktop so the grid never ends half-empty.
-  const bestSellers = rest.length >= 4 ? rest.slice(0, rest.length - (rest.length % 4)) : rest;
+  const moreStyles = rest.length >= 4 ? rest.slice(0, rest.length - (rest.length % 4)) : rest;
 
   return (
     <div className="min-h-screen bg-background">
@@ -213,14 +213,14 @@ export default function Home() {
         </Link>
       </section>
 
-      {/* Best sellers */}
-      {(isLoading || bestSellers.length > 0) && (
-        <section className="pb-16 md:pb-24 container mx-auto px-4 md:px-6" data-testid="section-best-sellers">
-          <SectionHeader eyebrow="Customer favourites" title="Best Sellers" href="/category/Ladies" />
+      {/* More styles (not ranked by sales, so not called best sellers) */}
+      {(isLoading || moreStyles.length > 0) && (
+        <section className="pb-16 md:pb-24 container mx-auto px-4 md:px-6" data-testid="section-more-styles">
+          <SectionHeader eyebrow="From the collection" title="More to Love" href="/category/Ladies" />
           <div className="grid grid-cols-2 md:grid-cols-4 gap-x-3 gap-y-10 md:gap-x-6">
             {isLoading
               ? Array.from({ length: 4 }).map((_, i) => <ProductCardSkeleton key={i} />)
-              : bestSellers.map((product) => <ProductCard key={product.id} product={product} />)}
+              : moreStyles.map((product) => <ProductCard key={product.id} product={product} />)}
           </div>
         </section>
       )}

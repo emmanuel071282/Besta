@@ -1,3 +1,4 @@
+import { usePageMeta } from "@/hooks/use-page-meta";
 import { useState, useEffect } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
@@ -6,6 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 
 export default function RegisterPage() {
+  usePageMeta({ title: "Create Account — BESTA" });
   const [, navigate] = useLocation();
   const searchString = useSearch();
   const { register, isLoggedIn, isLoading } = useAuth();
@@ -145,9 +147,10 @@ export default function RegisterPage() {
         {step === "details" && (
           <form onSubmit={(e) => { e.preventDefault(); handleSendOtp(); }} className="space-y-5">
             <div>
-              <label className="block text-[10px] uppercase tracking-widest font-semibold mb-2">Full Name</label>
+              <label htmlFor="input-name" className="block text-[10px] uppercase tracking-widest font-semibold mb-2">Full Name</label>
               <input
-                data-testid="input-name"
+                id="input-name"
+                  data-testid="input-name"
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -158,10 +161,11 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-[10px] uppercase tracking-widest font-semibold mb-2">Mobile Number</label>
+              <label htmlFor="input-mobile" className="block text-[10px] uppercase tracking-widest font-semibold mb-2">Mobile Number</label>
               <div className="flex">
                 <span className="inline-flex items-center px-3 border border-r-0 border-border bg-secondary text-sm text-muted-foreground">+91</span>
                 <input
+                  id="input-mobile"
                   data-testid="input-mobile"
                   type="tel"
                   value={mobile}
@@ -174,9 +178,10 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-[10px] uppercase tracking-widest font-semibold mb-2">Email Address</label>
+              <label htmlFor="input-email" className="block text-[10px] uppercase tracking-widest font-semibold mb-2">Email Address</label>
               <input
-                data-testid="input-email"
+                id="input-email"
+                  data-testid="input-email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -187,9 +192,10 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-[10px] uppercase tracking-widest font-semibold mb-2">Birthday</label>
+              <label htmlFor="input-birthday" className="block text-[10px] uppercase tracking-widest font-semibold mb-2">Birthday</label>
               <input
-                data-testid="input-birthday"
+                id="input-birthday"
+                  data-testid="input-birthday"
                 type="date"
                 value={birthday}
                 onChange={(e) => setBirthday(e.target.value)}
@@ -199,9 +205,10 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-[10px] uppercase tracking-widest font-semibold mb-2">4-Digit PIN</label>
+              <label htmlFor="input-pin" className="block text-[10px] uppercase tracking-widest font-semibold mb-2">4-Digit PIN</label>
               <div className="relative">
                 <input
+                  id="input-pin"
                   data-testid="input-pin"
                   type={showPin ? "text" : "password"}
                   value={pin}
@@ -212,6 +219,7 @@ export default function RegisterPage() {
                 />
                 <button
                   type="button"
+                  aria-label={showPin ? "Hide PIN" : "Show PIN"}
                   onClick={() => setShowPin(!showPin)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
@@ -222,9 +230,10 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-[10px] uppercase tracking-widest font-semibold mb-2">Confirm PIN</label>
+              <label htmlFor="input-confirm-pin" className="block text-[10px] uppercase tracking-widest font-semibold mb-2">Confirm PIN</label>
               <div className="relative">
                 <input
+                  id="input-confirm-pin"
                   data-testid="input-confirm-pin"
                   type={showConfirmPin ? "text" : "password"}
                   value={confirmPin}
@@ -235,6 +244,7 @@ export default function RegisterPage() {
                 />
                 <button
                   type="button"
+                  aria-label={showConfirmPin ? "Hide PIN" : "Show PIN"}
                   onClick={() => setShowConfirmPin(!showConfirmPin)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
@@ -253,6 +263,9 @@ export default function RegisterPage() {
               {otpSending && <Loader2 className="w-4 h-4 animate-spin" />}
               Verify Mobile & Create Account
             </button>
+            <p className="text-xs text-center text-muted-foreground">
+              By creating an account you agree to our <Link href="/terms" className="underline">Terms</Link> and <Link href="/privacy" className="underline">Privacy Policy</Link>.
+            </p>
           </form>
         )}
 

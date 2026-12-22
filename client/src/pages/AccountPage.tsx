@@ -116,16 +116,6 @@ export default function AccountPage() {
             <span className="text-xs font-semibold uppercase tracking-wider">Exchange Policy</span>
           </Link>
 
-          <Link
-            href="/account/size-profile"
-            data-testid="link-size-profile"
-            className="bg-background border border-border p-5 flex flex-col items-center gap-3 hover:shadow-md transition-shadow group"
-          >
-            <div className="w-10 h-10 rounded-full bg-amber-50 dark:bg-amber-950/30 flex items-center justify-center group-hover:scale-110 transition-transform">
-              <Sparkles className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-            </div>
-            <span className="text-xs font-semibold uppercase tracking-wider">Size Profile</span>
-          </Link>
         </div>
 
         {/* Profile Details Section */}
