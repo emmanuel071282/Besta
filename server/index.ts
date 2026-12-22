@@ -167,9 +167,12 @@ app.use("/api", hideCostPrice);
     )
   `).catch((err) => console.error("delivery_zones migration error:", err));
 
+  // The live database already has this table from an earlier version, but
+  // without the link that removes a profile together with its customer.
   await db.execute(sql`
-    CREATE TABLE IF NOT EXISTS size_profiles (
-      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    CREATE TABLE IF NOT EXISTS user_size_profiles (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL UNIQUE,
       gender TEXT,
       height_cm NUMERIC,
       weight_kg NUMERIC,
@@ -180,7 +183,16 @@ app.use("/api", hideCostPrice);
       preferred_fit TEXT,
       updated_at TIMESTAMP NOT NULL DEFAULT NOW()
     )
-  `).catch((err) => console.error("size_profiles migration error:", err));
+  `).then(() => db.execute(sql`
+    DO $$ BEGIN
+      IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conrelid = 'user_size_profiles'::regclass AND contype = 'f'
+      ) THEN
+        ALTER TABLE user_size_profiles ADD CONSTRAINT user_size_profiles_user_id_users_id_fk
+          FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
+      END IF;
+    END $$
+  `)).catch((err) => console.error("user_size_profiles migration error:", err));
 
   // Payment integrity: prevent a single Razorpay payment from being replayed
   // to mint multiple orders. Partial unique index ignores legacy/null rows.

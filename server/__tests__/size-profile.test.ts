@@ -8,7 +8,7 @@ const TEE = { category: "Mens", subcategory: "T-Shirts" };
 
 function profile(patch: Partial<UserSizeProfile> = {}): UserSizeProfile {
   return {
-    userId: 1, gender: "male", heightCm: "172", weightKg: "70", chestCm: null, waistCm: null, hipCm: null,
+    id: 1, userId: 1, gender: "male", heightCm: "172", weightKg: "70", chestCm: null, waistCm: null, hipCm: null,
     shoeSize: null, preferredFit: null, updatedAt: new Date(), ...patch,
   };
 }

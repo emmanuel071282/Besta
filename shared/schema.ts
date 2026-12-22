@@ -310,8 +310,9 @@ export const wishlists = pgTable("wishlists", {
 export type Wishlist = typeof wishlists.$inferSelect;
 
 // One row per customer; removed with the account.
-export const userSizeProfiles = pgTable("size_profiles", {
-  userId: integer("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+export const userSizeProfiles = pgTable("user_size_profiles", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().unique("user_size_profiles_user_id_key").references(() => users.id, { onDelete: "cascade" }),
   gender: text("gender"),
   heightCm: numeric("height_cm"),
   weightKg: numeric("weight_kg"),
