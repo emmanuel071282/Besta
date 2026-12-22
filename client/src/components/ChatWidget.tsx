@@ -42,13 +42,12 @@ const RETURN_REASONS = [
 const POLICY_TEXT = `BESTA Return & Exchange Policy:
 
 • Returns: within 10 days of delivery.
-• Exchanges: within 30 days of delivery.
-• Items must be unused, unwashed, and have all original tags attached.
-• Sale items can be returned too. The refund is the amount you paid.
-• Refunds are processed within 7 working days after the quality check, to the original payment method.
-• For exchanges, we'll ship the new item once we receive the return.
-• Damaged or defective items: tell us within 48 hours of delivery for a replacement or full refund.
-• Some items, such as intimate wear and jewellery, can't be returned. See the Exchange Policy page for the full list.`;
+• Exchanges: within 30 days of delivery, for another size of the same item.
+• Items must be unused and unwashed, with all tags attached.
+• Pickup is free. Sale items can be returned too.
+• Refunds start within 7 working days of the quality check, to your original payment method.
+• Damaged, defective or wrong item? Tell us within 48 hours with photos for a replacement or full refund.
+• Some items, such as intimate wear, cosmetics and jewellery, can't be returned. See the Exchange Policy page for details.`;
 
 export function ChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
