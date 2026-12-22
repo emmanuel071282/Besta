@@ -6,7 +6,7 @@ import express from "express";
 import { hideCostPrice } from "../hide-cost-price";
 
 const createdAt = new Date("2026-12-12T03:31:39.459Z");
-const product = { id: 1, name: "Hoodie", price: "599", costPrice: "280", sizeBarcodes: { S: "1-S" }, createdAt };
+const product = { id: 1, name: "Hoodie", price: "599", costPrice: "280", vendor: "Auguri", sizeBarcodes: { S: "1-S" }, createdAt };
 
 let server: http.Server;
 let base: string;
@@ -27,16 +27,16 @@ before(async () => {
 
 after(() => server.close());
 
-test("public product and order responses never include the cost price", async () => {
+test("public product and order responses never include the cost price or vendor", async () => {
   for (const path of ["/api/products", "/api/products/1", "/api/orders/1", "/API/Products"]) {
     const text = await (await fetch(base + path)).text();
-    assert.ok(!/cost_?price/i.test(text), `${path} leaked: ${text}`);
+    assert.ok(!/cost_?price|vendor/i.test(text), `${path} leaked: ${text}`);
     assert.ok(text.includes('"price":"599"'), `${path} lost the selling price`);
   }
 });
 
 test("other fields, dates and status codes are unchanged", async () => {
-  const { costPrice, ...rest } = product;
+  const { costPrice, vendor, ...rest } = product;
   assert.deepEqual(await (await fetch(`${base}/api/products/1`)).json(), { ...rest, createdAt: createdAt.toISOString() });
   const missing = await fetch(`${base}/api/missing`);
   assert.equal(missing.status, 404);

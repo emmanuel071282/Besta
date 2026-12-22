@@ -662,7 +662,7 @@ export async function registerRoutes(
       if (isNaN(id)) return res.status(400).json({ message: "Invalid id" });
       const body = req.body as Record<string, any>;
       const patch: Record<string, any> = {};
-      const passThrough = ["name", "description", "price", "costPrice", "imageUrl", "category", "subcategory", "sizes", "barcode"];
+      const passThrough = ["name", "description", "price", "costPrice", "vendor", "imageUrl", "category", "subcategory", "sizes", "barcode"];
       for (const k of passThrough) if (k in body) patch[k] = body[k];
       if (Array.isArray(body.images)) {
         const imgs = body.images.filter((s: any) => typeof s === "string" && s);

@@ -152,6 +152,7 @@ function EditProductModal({ product, onClose }: { product: Product; onClose: () 
     description: product.description || "",
     price: product.price,
     costPrice: product.costPrice || "",
+    vendor: product.vendor || "",
     imageUrl: product.imageUrl || "",
     category: product.category,
     subcategory: product.subcategory,
@@ -266,6 +267,11 @@ function EditProductModal({ product, onClose }: { product: Product; onClose: () 
             <div>
               <label className="block text-[10px] uppercase tracking-widest font-semibold mb-2">Cost Price (Rs.)</label>
               <input type="text" value={form.costPrice} onChange={(e) => setForm({ ...form, costPrice: e.target.value.replace(/[^0-9.]/g, "") })}
+                className="w-full border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-foreground" />
+            </div>
+            <div>
+              <label className="block text-[10px] uppercase tracking-widest font-semibold mb-2">Vendor (admin only)</label>
+              <input type="text" value={form.vendor} onChange={(e) => setForm({ ...form, vendor: e.target.value })}
                 className="w-full border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-foreground" />
             </div>
           </div>
@@ -538,6 +544,7 @@ export default function ArticlesPage() {
     description: "",
     price: "",
     costPrice: "",
+    vendor: "",
     imageUrl: "",
     category: "",
     subcategory: "",
@@ -702,7 +709,7 @@ export default function ArticlesPage() {
       setBarcodeProduct(newProduct);
       setShowAddForm(false);
       setSubmitError("");
-      setForm({ name: "", description: "", price: "", costPrice: "", imageUrl: "", category: "", subcategory: "" });
+      setForm({ name: "", description: "", price: "", costPrice: "", vendor: "", imageUrl: "", category: "", subcategory: "" });
       setAutoSizes([]);
       setSizeQty({});
       setUploads([null, null, null]);
@@ -867,6 +874,12 @@ export default function ArticlesPage() {
                 className="w-full border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-foreground"
                 placeholder="500"
               />
+            </div>
+
+            <div>
+              <label className="block text-[10px] uppercase tracking-widest font-semibold mb-2">Vendor (admin only)</label>
+              <input type="text" value={form.vendor} onChange={(e) => setForm({ ...form, vendor: e.target.value })}
+                className="w-full border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-foreground" />
             </div>
 
             <div className="md:col-span-2">
