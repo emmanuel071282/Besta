@@ -17,6 +17,9 @@ export function Navbar() {
   const { items: wishlistItems } = useWishlist();
   const { isLoggedIn } = useAuth();
   const [isScrolled, setIsScrolled] = useState(false);
+  // The homepage hero shows a large BESTA, so the header logo stays hidden there until it scrolls away.
+  const [pastHero, setPastHero] = useState(false);
+  const hideLogo = location === "/" && !pastHero;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [expandedMobileCategory, setExpandedMobileCategory] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -25,7 +28,10 @@ export function Navbar() {
   const { query, setQuery, results, isFetching, hasQuery } = useSearch();
 
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 20);
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 20);
+      setPastHero(window.scrollY > 480);
+    };
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
@@ -161,8 +167,8 @@ export function Navbar() {
       className={cn(
         "fixed inset-x-0 z-50 transition-all duration-300 border-b",
         isScrolled
-          ? "bg-background/90 backdrop-blur-md border-border py-4 shadow-sm"
-          : "bg-background border-transparent py-6"
+          ? "bg-background/90 backdrop-blur-md border-border py-3 shadow-sm"
+          : "bg-background border-transparent py-[18px]"
       )}
       style={{ top: "var(--besta-strip-h, 0px)" }}
     >
@@ -195,9 +201,23 @@ export function Navbar() {
 
         <Link
           href="/"
-          className="font-display text-2xl md:text-3xl font-bold tracking-tighter text-center flex-1 md:flex-none"
+          aria-label="BESTA home"
+          data-testid="link-logo"
+          aria-hidden={hideLogo || undefined}
+          tabIndex={hideLogo ? -1 : undefined}
+          className={cn(
+            "flex items-center justify-center text-center flex-1 md:flex-none transition-opacity duration-300",
+            hideLogo && "opacity-0 pointer-events-none",
+          )}
         >
-          BESTA
+          <span
+            className={cn(
+              "font-display font-bold tracking-tighter leading-none transition-all duration-300",
+              isScrolled ? "text-3xl md:text-4xl" : "text-[2.1rem] md:text-[3.25rem]",
+            )}
+          >
+            BESTA
+          </span>
         </Link>
 
         <div className="flex items-center justify-end gap-2 sm:gap-4 lg:gap-6 flex-1">
