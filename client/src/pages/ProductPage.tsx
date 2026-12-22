@@ -13,14 +13,24 @@ import {
   AccordionTrigger 
 } from "@/components/ui/accordion";
 import { useEffect, useState } from "react";
-import { Check, Heart } from "lucide-react";
+import { Check, Heart, Ruler } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getSizesForProduct } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { PincodeChecker } from "@/components/PincodeChecker";
 import { usePageMeta } from "@/hooks/use-page-meta";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/use-auth";
+import { apiRequest } from "@/lib/queryClient";
 import NotFound from "@/pages/not-found";
 import { Link } from "wouter";
+
+type SizeRec = {
+  recommendedSize: string | null;
+  confidence: "low" | "medium" | "high";
+  reason: string;
+  hasProfile: boolean;
+};
 
 export default function ProductPage() {
   const [, params] = useRoute("/product/:id");
@@ -48,6 +58,13 @@ export default function ProductPage() {
   })();
 
   useEffect(() => { setActiveImageIdx(0); }, [product?.id, activeColorIdx]);
+
+  const { user } = useAuth();
+  const { data: sizeRec } = useQuery<SizeRec>({
+    queryKey: ["size-recommendation", user?.id, id],
+    queryFn: async () => (await apiRequest("GET", `/api/products/${id}/size-recommendation`)).json(),
+    enabled: !!user && !!id,
+  });
 
   usePageMeta({
     title: product ? `${product.name} — BESTA` : "BESTA - Fashion Shopping",
@@ -202,8 +219,32 @@ export default function ProductPage() {
                       )}
                     </div>
 
+                    {sizeRec?.recommendedSize ? (
+                      <div
+                        className="mb-3 flex items-start gap-2 border border-foreground/20 bg-secondary px-3 py-2.5 text-xs"
+                        data-testid="badge-size-recommendation"
+                      >
+                        <Ruler className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+                        <div>
+                          <div className="font-semibold uppercase tracking-widest">Suggested size: {sizeRec.recommendedSize}</div>
+                          <div className="text-muted-foreground mt-0.5 leading-relaxed">
+                            {sizeRec.reason}{" "}
+                            <Link href="/account/size-profile" className="underline">Edit size profile</Link>
+                          </div>
+                        </div>
+                      </div>
+                    ) : !user || (sizeRec && !sizeRec.hasProfile) ? (
+                      <div className="mb-3 text-xs text-muted-foreground">
+                        <Link href={user ? "/account/size-profile" : "/login"} className="underline hover:no-underline" data-testid="link-size-profile">
+                          {user ? "Set up your size profile" : "Sign in and set up your size profile"}
+                        </Link>{" "}
+                        to see your suggested size.
+                      </div>
+                    ) : null}
+
                     <div className="flex flex-wrap gap-2" data-testid="size-selector">
                       {availableSizes.map((size) => {
+                        const isRec = sizeRec?.recommendedSize === size;
                         return (
                           <button
                             key={size}
@@ -214,7 +255,9 @@ export default function ProductPage() {
                               "relative min-w-[48px] px-3 py-2.5 text-sm font-medium border transition-colors text-center",
                               selectedSize === size
                                 ? "border-foreground bg-foreground text-background"
-                                : "border-border hover:border-foreground"
+                                : isRec
+                                  ? "border-foreground hover:bg-foreground hover:text-background"
+                                  : "border-border hover:border-foreground"
                             )}
                           >
                             {size}

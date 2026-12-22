@@ -29,6 +29,7 @@ const RegisterPage = lazy(() => import("@/pages/RegisterPage"));
 const AccountPage = lazy(() => import("@/pages/AccountPage"));
 const MyOrdersPage = lazy(() => import("@/pages/MyOrdersPage"));
 const OrderDetailPage = lazy(() => import("@/pages/OrderDetailPage"));
+const SizeProfilePage = lazy(() => import("@/pages/SizeProfilePage"));
 
 // Admin pages — lazy loaded as a separate group
 const DashboardPage = lazy(() => import("@/pages/admin/DashboardPage"));
@@ -66,8 +67,8 @@ function StorefrontRouter() {
             <Route path="/account" component={AccountPage} />
             <Route path="/orders" component={MyOrdersPage} />
             <Route path="/orders/:id" component={OrderDetailPage} />
-            {/* These two pages have no working server behind them yet. */}
-            <Route path="/account/size-profile">{() => <Redirect to="/account" />}</Route>
+            <Route path="/account/size-profile" component={SizeProfilePage} />
+            {/* These pages have no working server behind them yet. */}
             <Route path="/visual-search">{() => <Redirect to="/" />}</Route>
             <Route path="/store-locator">{() => <Redirect to="/" />}</Route>
             <Route>{() => <NotFound />}</Route>

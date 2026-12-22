@@ -309,6 +309,47 @@ export const wishlists = pgTable("wishlists", {
 });
 export type Wishlist = typeof wishlists.$inferSelect;
 
+// One row per customer; removed with the account.
+export const userSizeProfiles = pgTable("user_size_profiles", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().unique("user_size_profiles_user_id_key").references(() => users.id, { onDelete: "cascade" }),
+  gender: text("gender"),
+  heightCm: numeric("height_cm"),
+  weightKg: numeric("weight_kg"),
+  chestCm: numeric("chest_cm"),
+  waistCm: numeric("waist_cm"),
+  hipCm: numeric("hip_cm"),
+  shoeSize: text("shoe_size"),
+  preferredFit: text("preferred_fit"),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+export type UserSizeProfile = typeof userSizeProfiles.$inferSelect;
+
+const blankToNull = (v: unknown) => (v === undefined || (typeof v === "string" && v.trim() === "") ? null : v);
+
+function measurement(label: string, min: number, max: number, unit: string) {
+  const message = `${label} must be between ${min} and ${max} ${unit}`;
+  return z.preprocess(
+    (v) => {
+      const value = blankToNull(v);
+      return typeof value === "string" ? Number(value) : value;
+    },
+    z.number({ message }).min(min, message).max(max, message).nullable(),
+  ).transform((n) => (n === null ? null : String(n)));
+}
+
+export const sizeProfileInputSchema = z.object({
+  gender: z.preprocess(blankToNull, z.enum(["male", "female", "kids", "unisex"], { message: "Choose a gender from the list" }).nullable()),
+  heightCm: measurement("Height", 50, 250, "cm"),
+  weightKg: measurement("Weight", 3, 300, "kg"),
+  chestCm: measurement("Chest", 30, 200, "cm"),
+  waistCm: measurement("Waist", 30, 200, "cm"),
+  hipCm: measurement("Hip", 30, 200, "cm"),
+  shoeSize: z.preprocess(blankToNull, z.string().trim().max(10, "Shoe size is too long").nullable()),
+  preferredFit: z.preprocess(blankToNull, z.enum(["slim", "regular", "relaxed", "oversized"], { message: "Choose a fit from the list" }).nullable()),
+});
+export type SizeProfileInput = z.output<typeof sizeProfileInputSchema>;
+
 export const reviews = pgTable("reviews", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull(),

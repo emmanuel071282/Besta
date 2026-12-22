@@ -16,6 +16,7 @@ import { inventory } from "@shared/schema";
 import { createRazorpayOrder, verifyPaymentSignature, getRazorpayKeyId, isRazorpayConfigured, fetchRazorpayOrder, requireRazorpayConfigured } from "./payment";
 import { getDeliverySlots, computeDeliveryFee, checkPincodeServiceability } from "./delivery";
 import { buildInvoiceData, generateInvoiceHTML, generateInvoiceNumber, calculateGST, sendInvoiceWhatsApp, sendInvoiceEmail } from "./invoice";
+import { registerSizeProfileRoutes } from "./size-profile";
 import { pickDefaultStoreId } from "./default-store";
 import {
   isShiprocketConfigured,
@@ -1784,6 +1785,8 @@ export async function registerRoutes(
     await db.delete(wishlists).where(and(eq(wishlists.userId, userId), eq(wishlists.productId, productId)));
     res.json({ removed: true });
   });
+
+  registerSizeProfileRoutes(app, requireAuth);
 
   // ---------------------------------------------------------------------------
   // Reviews routes
