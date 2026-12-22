@@ -161,8 +161,8 @@ export function Navbar() {
       className={cn(
         "fixed inset-x-0 z-50 transition-all duration-300 border-b",
         isScrolled
-          ? "bg-background/90 backdrop-blur-md border-border py-4 shadow-sm"
-          : "bg-background border-transparent py-6"
+          ? "bg-background/90 backdrop-blur-md border-border py-3 shadow-sm"
+          : "bg-background border-transparent py-[18px]"
       )}
       style={{ top: "var(--besta-strip-h, 0px)" }}
     >
@@ -195,9 +195,18 @@ export function Navbar() {
 
         <Link
           href="/"
-          className="font-display text-2xl md:text-3xl font-bold tracking-tighter text-center flex-1 md:flex-none"
+          aria-label="BESTA home"
+          data-testid="link-logo"
+          className="flex items-center justify-center text-center flex-1 md:flex-none"
         >
-          BESTA
+          <span
+            className={cn(
+              "font-display font-bold tracking-tighter leading-none transition-all duration-300",
+              isScrolled ? "text-3xl md:text-4xl" : "text-[2.1rem] md:text-[3.25rem]",
+            )}
+          >
+            BESTA
+          </span>
         </Link>
 
         <div className="flex items-center justify-end gap-2 sm:gap-4 lg:gap-6 flex-1">
