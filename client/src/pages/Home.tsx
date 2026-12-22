@@ -50,6 +50,47 @@ function SectionHeader({ eyebrow, title, href, linkLabel = "View all" }: { eyebr
   );
 }
 
+// The hero shows four different kinds of product rather than four of the same.
+// For each slot it takes the newest matching product. Where several are equally
+// new (a batch upload), it uses the pinned pick, else one whose colour isn't
+// already shown, so the four photos look different from each other.
+const isBlazer = (p: Product) => p.subcategory === "Jackets" && /blazer/i.test(p.name);
+const HERO_SLOTS: { slot: string; matches: (p: Product) => boolean; pinnedId?: number }[] = [
+  { slot: "Tops", matches: (p) => p.subcategory === "Tops", pinnedId: 1099 }, // navy collar blouse
+  { slot: "Jackets", matches: (p) => p.subcategory === "Jackets" && !isBlazer(p), pinnedId: 1101 }, // burgundy faux fur
+  { slot: "Blazers", matches: isBlazer, pinnedId: 1088 }, // white leaf blazer
+  { slot: "Cord Sets", matches: (p) => p.subcategory === "Cord Sets", pinnedId: 1106 }, // mustard vest suit
+];
+
+const colourOf = (p: Product) => (p.name.split(" - ")[1] ?? "").trim().toLowerCase();
+
+function pickHeroProducts(newestFirst: Product[]): { slot: string; product: Product }[] {
+  const picks: { slot: string; product: Product }[] = [];
+  const used = new Set<number>();
+  const colours = new Set<string>();
+  for (const s of HERO_SLOTS) {
+    const candidates = newestFirst.filter((p) => s.matches(p) && !used.has(p.id));
+    if (!candidates.length) continue;
+    const newestTime = new Date(candidates[0].createdAt).getTime();
+    const batch = candidates.filter((p) => new Date(p.createdAt).getTime() === newestTime);
+    const product =
+      batch.find((p) => p.id === s.pinnedId) ??
+      batch.find((p) => !colours.has(colourOf(p))) ??
+      batch[0];
+    picks.push({ slot: s.slot, product });
+    used.add(product.id);
+    colours.add(colourOf(product));
+  }
+  // Fill any empty slot with other new products so the row always has four.
+  for (const p of newestFirst) {
+    if (picks.length >= 4) break;
+    if (used.has(p.id)) continue;
+    picks.push({ slot: p.subcategory || p.category, product: p });
+    used.add(p.id);
+  }
+  return picks;
+}
+
 export default function Home() {
   const { data: products, isLoading } = useProducts();
 
@@ -57,7 +98,7 @@ export default function Home() {
   const newest = [...(products ?? [])]
     .filter((p) => p.imageUrl)
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime() || b.id - a.id);
-  const [lead, second, third] = newest;
+  const heroPicks = pickHeroProducts(newest);
   const justIn = newest.slice(0, 8);
   // No sales ranking is stored yet, so show the next 8 styles after "Just In".
   const rest = newest.slice(8, 16);
@@ -66,99 +107,56 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Hero */}
+      {/* Hero: brand row, then four different kinds of product */}
       <section className="relative pt-[76px] md:pt-[114px] bg-cream" data-testid="section-hero">
-        <div className="grid md:grid-cols-12 md:min-h-[calc(100vh-114px-var(--besta-strip-h))] md:max-h-[860px]">
-          {/* Copy (desktop) */}
-          <div className="hidden md:flex md:col-span-5 flex-col justify-center px-10 lg:px-16 xl:px-24 py-16">
-            <span className="text-xs uppercase tracking-[0.35em] font-semibold text-brand mb-6">New season · Just dropped</span>
-            <h1 className="font-display font-bold tracking-tighter leading-[0.85] text-[5rem] lg:text-[6.25rem] xl:text-[7.25rem] mb-5" data-testid="text-hero-brand">
+        <div className="container mx-auto px-4 md:px-6 pt-6 md:pt-10 pb-6 md:pb-8 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-5 lg:gap-10">
+          <div>
+            <span className="text-[10px] md:text-xs uppercase tracking-[0.35em] font-semibold text-brand block mb-3 md:mb-4">New season · Just dropped</span>
+            <h1 className="font-display font-bold tracking-tighter leading-[0.85] text-[3.75rem] md:text-[5rem] lg:text-[5.5rem]" data-testid="text-hero-brand">
               BESTA
             </h1>
-            <p className="font-editorial text-3xl lg:text-4xl font-semibold leading-[1.1] tracking-tight mb-6">
-              Fashion that moves fast.
-              <span className="block italic font-medium text-foreground/70">Prices that stay honest.</span>
-            </p>
-            <p className="text-base lg:text-lg text-muted-foreground max-w-md mb-10">
-              Fresh styles land every week at prices that make sense. Here is what just arrived.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Link href="/category/Ladies" data-testid="button-hero-women" className="inline-flex items-center gap-2 bg-foreground text-background px-8 py-4 text-xs uppercase tracking-widest font-semibold hover:bg-brand transition-colors">
-                Shop Women <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link href="/category/Mens" data-testid="button-hero-men" className="inline-flex items-center gap-2 border border-foreground px-8 py-4 text-xs uppercase tracking-widest font-semibold hover:bg-foreground hover:text-background transition-colors">
-                Shop Men
-              </Link>
-            </div>
           </div>
-
-          {/* Images: the three newest products */}
-          <div className="md:col-span-7 relative grid grid-cols-5 gap-1 md:gap-2 md:py-2 md:pr-2">
-            <Link href={lead ? productHref(lead) : "/category/Ladies"} className="relative col-span-5 md:col-span-3 aspect-[4/5] md:aspect-auto overflow-hidden group bg-secondary">
-              {lead && (
-                <img
-                  src={lead.imageUrl}
-                  alt={lead.name}
-                  width={800} height={1067}
-                  fetchPriority="high"
-                  className="absolute inset-0 w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
-                />
-              )}
-              {lead && (
-                <span className="hidden md:inline-flex absolute left-5 bottom-5 bg-background/95 px-5 py-3 text-xs font-semibold uppercase tracking-widest items-center gap-3 max-w-[85%]">
-                  <span className="truncate">{lead.subcategory || lead.category}</span>
-                  <span className="text-brand text-2xl font-bold tracking-tight normal-case">{rupees(lead.price)}</span>
-                </span>
-              )}
-              {/* Mobile overlay copy */}
-              <div className="md:hidden absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
-              <div className="md:hidden absolute inset-x-0 bottom-0 p-6 text-white">
-                <span className="text-[10px] uppercase tracking-[0.35em] font-semibold text-white/85 block mb-3">New season · Just dropped</span>
-                {lead && (
-                  <span className="inline-flex items-center gap-2 bg-white text-black px-3 py-1.5 mb-4 text-[11px] font-semibold uppercase tracking-widest">
-                    {lead.subcategory || lead.category} <span className="text-brand text-lg font-bold tracking-tight">{rupees(lead.price)}</span>
-                  </span>
-                )}
-                <h1 className="font-display font-bold tracking-tighter leading-[0.85] text-[3.75rem] mb-3">BESTA</h1>
-                <p className="font-editorial text-[1.6rem] leading-[1.1] font-semibold mb-1">
-                  Fashion that moves fast.
-                  <span className="block italic font-medium text-white/80">Prices that stay honest.</span>
-                </p>
-              </div>
+          <p className="font-editorial text-[1.6rem] md:text-3xl lg:text-[2.1rem] font-semibold leading-[1.1] tracking-tight lg:pb-1">
+            Fashion that moves fast.
+            <span className="block italic font-medium text-foreground/70">Prices that stay honest.</span>
+          </p>
+          <div className="flex gap-2 md:gap-3 lg:pb-2">
+            <Link href="/category/Ladies" data-testid="button-hero-women" className="flex-1 lg:flex-none inline-flex items-center justify-center gap-2 bg-foreground text-background px-6 md:px-8 py-3.5 md:py-4 text-xs uppercase tracking-widest font-semibold hover:bg-brand transition-colors">
+              Shop Women <ArrowRight className="w-4 h-4" />
             </Link>
-            <div className="hidden md:grid col-span-2 grid-rows-2 gap-2">
-              {[second, third].map((p, i) => (
-                <Link key={p?.id ?? i} href={p ? productHref(p) : "/category/Ladies"} className="relative overflow-hidden group bg-secondary">
-                  {p && (
-                    <>
-                      <img
-                        src={p.imageUrl}
-                        alt={p.name}
-                        className="absolute inset-0 w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
-                      />
-                      <span className="absolute left-4 bottom-4 bg-background/95 px-4 py-2.5 text-xs font-semibold uppercase tracking-widest inline-flex items-center gap-2 max-w-[85%]">
-                        <span className="truncate">{p.subcategory || p.category}</span>
-                        <span className="text-brand text-xl font-bold tracking-tight">{rupees(p.price)}</span>
-                      </span>
-                    </>
-                  )}
-                </Link>
-              ))}
-            </div>
+            <Link href="/category/Mens" data-testid="button-hero-men" className="flex-1 lg:flex-none inline-flex items-center justify-center border border-foreground px-6 md:px-8 py-3.5 md:py-4 text-xs uppercase tracking-widest font-semibold hover:bg-foreground hover:text-background transition-colors">
+              Shop Men
+            </Link>
           </div>
         </div>
 
-        {/* Mobile buttons */}
-        <div className="md:hidden grid grid-cols-2 gap-2 p-4 bg-background">
-          <Link href="/category/Ladies" className="flex items-center justify-center gap-2 bg-foreground text-background py-3.5 text-xs uppercase tracking-widest font-semibold">
-            Shop Women <ArrowRight className="w-4 h-4" />
-          </Link>
-          <Link href="/category/Mens" className="flex items-center justify-center border border-foreground py-3.5 text-xs uppercase tracking-widest font-semibold">
-            Shop Men
-          </Link>
+        <div className="container mx-auto px-4 md:px-6 pb-8 md:pb-12">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-3">
+            {isLoading
+              ? Array.from({ length: 4 }).map((_, i) => <div key={i} className="aspect-[3/4] bg-secondary animate-pulse" />)
+              : heroPicks.map(({ slot, product }, i) => (
+                  <Link
+                    key={product.id}
+                    href={productHref(product)}
+                    data-testid={`hero-pick-${slot.toLowerCase().replace(/\s+/g, "-")}`}
+                    className="group relative aspect-[3/4] overflow-hidden bg-secondary"
+                  >
+                    <img
+                      src={product.imageUrl}
+                      alt={product.name}
+                      width={600} height={800}
+                      fetchPriority={i < 2 ? "high" : undefined}
+                      className="absolute inset-0 w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
+                    />
+                    <span className="absolute left-2 bottom-2 md:left-4 md:bottom-4 bg-background/95 px-2.5 md:px-4 py-1.5 md:py-2.5 inline-flex items-center gap-2 text-[10px] md:text-xs font-semibold uppercase tracking-widest">
+                      {slot}
+                      <span className="text-brand text-base md:text-xl font-bold tracking-tight">{rupees(product.price)}</span>
+                    </span>
+                  </Link>
+                ))}
+          </div>
         </div>
       </section>
-
       {/* Category shortcuts */}
       <section className="container mx-auto px-4 md:px-6 pt-10 md:pt-16" data-testid="section-shortcuts">
         <div className="flex md:justify-center gap-4 md:gap-8 overflow-x-auto no-scrollbar -mx-4 px-4 md:mx-0 md:px-0 pb-2">
