@@ -137,6 +137,10 @@ app.use("/api", hideCostPrice);
   `).catch((err) => console.error("products.created_at migration error:", err));
 
   await db.execute(sql`
+    ALTER TABLE products ADD COLUMN IF NOT EXISTS vendor TEXT NOT NULL DEFAULT ''
+  `).catch((err) => console.error("products.vendor migration error:", err));
+
+  await db.execute(sql`
     ALTER TABLE inventory ADD COLUMN IF NOT EXISTS inward_at TIMESTAMP NOT NULL DEFAULT NOW()
   `).catch((err) => console.error("inventory.inward_at migration error:", err));
 

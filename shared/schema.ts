@@ -8,6 +8,7 @@ export const products = pgTable("products", {
   description: text("description").notNull(),
   price: numeric("price").notNull(),
   costPrice: numeric("cost_price").notNull().default("0"),
+  vendor: text("vendor").notNull().default(""), // admin only, see server/hide-cost-price.ts
   imageUrl: text("image_url").notNull(),
   images: text("images").array().notNull().default([]),
   category: text("category").notNull(),
@@ -395,7 +396,7 @@ export const SUBCATEGORIES: Record<string, SubcategoryConfig> = {
     { section: "Footwear", items: ["Sneakers", "Formal Shoes", "Sandals", "Loafers"] },
   ],
   Ladies: [
-    { section: "Western Wear", items: ["T-Shirts", "Tops", "Dresses", "Jeans", "Skirts", "Jackets", "Cord Sets", "Athleisure"] },
+    { section: "Western Wear", items: ["T-Shirts", "Tops", "Dresses", "Trousers", "Jeans", "Skirts", "Jackets", "Cord Sets", "Athleisure"] },
     { section: "Winter Wear", items: ["Cardigans", "Sweaters", "Sweatshirts", "Accessories"] },
     { section: "Indian Wear", items: ["Kurtas", "Kurta Sets", "Cord Sets", "Lehengas"] },
     { section: "Sleepwear", items: ["Nightdresses", "Pyjama Sets"] },
