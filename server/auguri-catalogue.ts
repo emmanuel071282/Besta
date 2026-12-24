@@ -14,6 +14,8 @@ const GROUPS = {
   set: { price: "1299", costPrice: "649.50", subcategory: "Cord Sets" },
   blazer: { price: "1299", costPrice: "649.50", subcategory: "Jackets" },
   jacket: { price: "999", costPrice: "499.50", subcategory: "Jackets" },
+  dress: { price: "999", costPrice: "499.50", subcategory: "Dresses" },
+  cardigan: { price: "699", costPrice: "349.50", subcategory: "Cardigans" },
 } as const;
 
 type Style = { group: keyof typeof GROUPS; name: string; description: string; shades: Record<string, string> };
@@ -55,6 +57,8 @@ export const AUGURI_STYLES: Style[] = [
   { group: "top", name: "Crochet Flower Collar Sweater", description: "High-neck sweater with an overlapping collar detail and crochet flowers at the shoulder.", shades: { Red: "crochet-flower-sweater" } },
   { group: "set", name: "Button-Front Peplum Top & Trouser Set", description: peplum, shades: { Olive: "peplum-set-olive", Rust: "peplum-set-rust", Sand: "peplum-set-noah", Brown: "peplum-set-brown", Black: "peplum-set-black" } },
   { group: "bottom", name: "Wide-Leg Linen Trouser", description: "Breathable linen-blend trousers with an elasticated drawstring waist, cut wide through the leg.", shades: { Navy: "linen-trouser-navy" } },
+  { group: "dress", name: "Satin V-Neck Dress", description: "Knee-length satin dress with a deep V-neck, gathered bodice, knotted shoulder straps and a flared skirt.", shades: { Red: "satin-dress" } },
+  { group: "cardigan", name: "Embellished Collar Cardigan", description: "Knitted button-front cardigan with an embellished collar, square jewelled buttons and two front pockets.", shades: { Burgundy: "embellished-collar-cardigan" } },
 ];
 
 /** One product per shade, in the order shoppers should see them (first = front of the homepage). */
