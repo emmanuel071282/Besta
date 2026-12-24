@@ -8,7 +8,7 @@
  * and return the top results.
  */
 
-import type { Product } from "@shared/schema";
+import { SUBCATEGORIES, getAllSubcategories, type Product } from "@shared/schema";
 
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 
@@ -35,11 +35,7 @@ const SYSTEM_PROMPT = `You are BESTA's visual-search analyst. Look at the image 
 
 BESTA CATEGORIES: ${CATEGORIES.join(", ")}.
 BESTA SUBCATEGORIES include (use the most appropriate label, even if not in this list):
-- Mens: T-Shirts, Shirts, Trousers, Jeans, Jackets, Kurtas, Joggers, Track Pants, Hoodies, Watches, Belts, Wallets, Sunglasses, Sneakers, Formal Shoes, Sandals, Loafers
-- Ladies: Tops, Dresses, Trousers, Jeans, Skirts, Jackets, Cord Sets, Kurtas, Kurta Sets, Lehengas, Nightdresses, Pyjama Sets, Bras, Lingerie Sets, Heels, Flats, Sneakers
-- Kids: T-Shirts, Shirts, Jeans, Shorts, Dresses, Tops, Rompers, Onesies, Sets, Sleepsuits
-- Accessories: Watches, Bags, Belts, Sunglasses, Jewellery, Scarves
-- Footwear: Sneakers, Formal Shoes, Sandals, Heels, Boots, Loafers
+${CATEGORIES.map((c) => `- ${c}: ${getAllSubcategories(SUBCATEGORIES[c]).join(", ")}`).join("\n")}
 
 Respond ONLY with strict JSON of this shape:
 {"category":"<one of CATEGORIES>","subcategory":"<best-match label>","color":"<primary color lowercase>","secondaryColors":["..."],"pattern":"<solid|striped|printed|floral|checked|graphic|embroidered|...>","style":"<casual|formal|ethnic|athleisure|partywear|...>","gender":"<mens|ladies|kids|unisex>","keywords":["short","descriptors","like","crew neck","oversized"],"confidence":"low|medium|high"}

@@ -6,7 +6,7 @@ import { useSearch } from "@/hooks/use-search";
 import { ShoppingBag, Search, Menu, X, Heart, ChevronDown, User, Loader2 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
-import { SUBCATEGORIES, isGroupedSubcategories } from "@shared/schema";
+import { SUBCATEGORIES, isGroupedSubcategories, subcategoryLabel } from "@shared/schema";
 import type { SubcategorySection } from "@shared/schema";
 
 const CATEGORIES = ["Mens", "Ladies", "Kids", "Accessories", "Footwear", "Cosmetics"];
@@ -70,10 +70,15 @@ export function Navbar() {
     if (isGroupedSubcategories(config)) {
       return (
         <div className="absolute top-full left-0 pt-4 opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all duration-200 z-50">
-          <div className="bg-background border border-border shadow-lg py-4 px-6 flex gap-8 min-w-[480px]">
+          <div
+            className={cn(
+              "bg-background border border-border shadow-lg pt-5 px-6 w-[560px] columns-3 gap-6 max-h-[calc(100vh-7rem)] overflow-y-auto",
+              cat !== "Mens" && "lg:w-[780px] lg:columns-4", // the Mens sections fill three columns
+            )}
+          >
             {(config as SubcategorySection[]).map((group) => (
-              <div key={group.section} className="min-w-[120px]">
-                <span className="block text-[10px] uppercase tracking-widest font-bold text-foreground mb-3">
+              <div key={group.section} className="break-inside-avoid pb-5">
+                <span className="block text-[10px] uppercase tracking-widest font-bold text-foreground mb-2">
                   {group.section}
                 </span>
                 {group.items.map((sub) => (
@@ -81,9 +86,9 @@ export function Navbar() {
                     key={sub}
                     data-testid={`nav-subcategory-${cat.toLowerCase()}-${sub.toLowerCase().replace(/\s+/g, "-")}`}
                     onClick={() => navigate(`/category/${cat}?sub=${encodeURIComponent(sub)}`)}
-                    className="block w-full text-left py-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                    className="block w-full text-left py-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
                   >
-                    {sub}
+                    {subcategoryLabel(group, sub)}
                   </button>
                 ))}
               </div>
@@ -137,7 +142,7 @@ export function Navbar() {
                     onClick={() => { navigate(`/category/${cat}?sub=${encodeURIComponent(sub)}`); setMobileMenuOpen(false); }}
                     className="block w-full text-left py-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
                   >
-                    {sub}
+                    {subcategoryLabel(group, sub)}
                   </button>
                 ))}
               </div>
@@ -334,7 +339,7 @@ export function Navbar() {
 
       {/* Mobile menu */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 bg-background md:hidden flex flex-col">
+        <div className="fixed inset-0 z-50 bg-background md:hidden flex flex-col" style={{ top: "var(--besta-strip-h, 0px)" }}>
           <div className="flex items-center justify-between p-4 border-b border-border">
             <span className="font-display text-xl font-bold tracking-tighter">BESTA</span>
             <button onClick={() => setMobileMenuOpen(false)} aria-label="Close navigation menu" className="p-2" data-testid="button-close-mobile-menu">
