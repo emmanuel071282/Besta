@@ -43,7 +43,6 @@ export const SIZE_CHART: Record<string, Record<string, string[]>> = {
     Watches: ["Free Size"],
     Belts: ["S", "M", "L", "XL"],
     Wallets: ["Free Size"],
-    Accessories: ["Free Size"], // Winter Wear accessories
     Sunglasses: ["Free Size"],
     Backpacks: ["Free Size"],
     "Gym Bags": ["Free Size"],
@@ -60,11 +59,11 @@ export const SIZE_CHART: Record<string, Record<string, string[]>> = {
     Bras: ["30B", "32B", "32C", "34B", "34C", "36B", "36C"],
     "Lingerie Sets": ["XS", "S", "M", "L", "XL"],
     Lehengas: ["S", "M", "L", "XL"],
-    // Winter Wear
+    // Winterwear
+    Winterwear: ["XS", "S", "M", "L", "XL", "XXL"],
     Cardigans: ["XS", "S", "M", "L", "XL", "XXL"],
     Sweaters: ["XS", "S", "M", "L", "XL", "XXL"],
     Sweatshirts: ["XS", "S", "M", "L", "XL", "XXL"],
-    Accessories: ["Free Size"], // same as the Accessories category default
     "Sling Bags": ["Free Size"],
     "Hand Bags": ["Free Size"],
     Backpacks: ["Free Size"],
@@ -82,7 +81,6 @@ export const SIZE_CHART: Record<string, Record<string, string[]>> = {
     Onesies: ["0-3M", "3-6M", "6-9M", "9-12M"],
     Sets: ["0-3M", "3-6M", "6-12M", "1-2Y"],
     Sleepsuits: ["0-3M", "3-6M", "6-9M", "9-12M"],
-    Accessories: ["Free Size"], // Winter Wear accessories
     Socks: ["Free Size"],
     Caps: ["Free Size"],
     Bags: ["Free Size"],
@@ -402,6 +400,8 @@ export interface SubcategorySection {
   items: string[];
   /** Shorter menu text for items whose section heading already says the rest. */
   labels?: Record<string, string>;
+  /** Finer names whose products also show under an item, such as Sweatshirts under Winterwear. */
+  includes?: Record<string, string[]>;
 }
 
 export type SubcategoryConfig = string[] | SubcategorySection[];
@@ -414,8 +414,7 @@ function prefixed(section: string, prefix: string, items: string[], plain: strin
 
 export const SUBCATEGORIES: Record<string, SubcategoryConfig> = {
   Mens: [
-    { section: "Casual Wear", items: ["T-Shirts", "Casual Shirts", "Jeans", "Trousers", "Shorts", "Casual Legwear", "Sleepwear"] },
-    { section: "Winter Wear", items: ["Cardigans", "Sweaters", "Sweatshirts", "Jackets", "Accessories"] },
+    { section: "Casual Wear", items: ["T-Shirts", "Casual Shirts", "Jeans", "Trousers", "Shorts", "Casual Legwear", "Sleepwear", "Winterwear"], includes: { Winterwear: ["Cardigans", "Sweaters", "Sweatshirts", "Jackets"] } },
     prefixed("Ethnic Wear", "Ethnic", ["Legwear", "Shirts"], ["Kurtas & Kurta Sets"]),
     { section: "Business Basics", items: ["Formal Trousers", "Formal Shirts"] },
     prefixed("Athleisure", "Athleisure", ["T-Shirts", "Legwear", "Shorts", "Outerwear"]),
@@ -423,8 +422,7 @@ export const SUBCATEGORIES: Record<string, SubcategoryConfig> = {
     { section: "Footwear", items: ["Sneakers", "Formal Shoes", "Sandals", "Loafers"] },
   ],
   Ladies: [
-    { section: "Western Wear", items: ["Tops", "Dresses", "T-Shirts", "Cord Sets", "Jeans", "Trousers", "Shorts", "Skirts", "Casual Legwear", "Jackets"] },
-    { section: "Winter Wear", items: ["Cardigans", "Sweaters", "Sweatshirts", "Accessories"] },
+    { section: "Western Wear", items: ["Tops", "Dresses", "T-Shirts", "Cord Sets", "Jeans", "Trousers", "Shorts", "Skirts", "Casual Legwear", "Jackets", "Winterwear"], includes: { Winterwear: ["Cardigans", "Sweaters", "Sweatshirts"] } },
     prefixed("Ethnic & Fusion Wear", "Ethnic", ["Cord Sets", "Dresses", "Skirts", "Legwear", "Jackets & Shrugs"], ["Kurtas", "Kurta Sets", "Kurtis & Tunics", "Dupattas"]),
     prefixed("Athleisure", "Athleisure", ["T-Shirts", "Legwear", "Shorts", "Outerwear"]),
     prefixed("Loungewear", "Lounge", ["T-Shirts", "Shorts", "Legwear"], ["Sleepwear Sets", "Gowns", "Slips & Shrugs"]),
@@ -433,9 +431,8 @@ export const SUBCATEGORIES: Record<string, SubcategoryConfig> = {
     { section: "Footwear", items: ["Heels", "Flats", "Sneakers", "Sandals"] },
   ],
   Kids: [
-    prefixed("Girls", "Girls", ["Dresses & Jumpsuits", "Tops & T-Shirts", "Legwear", "Night Sets", "Ethnic Wear"]),
-    prefixed("Boys", "Boys", ["T-Shirts", "Shirts", "Jeans", "Joggers & Trackpants", "Shorts", "Night Sets", "Ethnic Wear"]),
-    { section: "Winter Wear", items: ["Cardigans", "Sweaters", "Sweatshirts", "Jackets", "Accessories"] },
+    prefixed("Girls", "Girls", ["Dresses & Jumpsuits", "Tops & T-Shirts", "Legwear", "Night Sets", "Winter Wear", "Ethnic Wear"]),
+    prefixed("Boys", "Boys", ["T-Shirts", "Shirts", "Jeans", "Joggers & Trackpants", "Shorts", "Night Sets", "Winter Wear", "Ethnic Wear"]),
     { section: "Accessories", items: ["Socks", "Caps", "Bags"] },
     { section: "Infants", items: ["Rompers", "Onesies", "Sets", "Sleepsuits"] },
     { section: "Footwear", items: ["Sneakers", "Sandals", "School Shoes", "Booties"] },
@@ -452,9 +449,10 @@ export function isGroupedSubcategories(config: SubcategoryConfig): config is Sub
   return config.length > 0 && typeof config[0] === "object";
 }
 
+/** Every name a product can be saved under, including ones the menu shows only as part of a wider item. */
 export function getAllSubcategories(config: SubcategoryConfig): string[] {
   if (isGroupedSubcategories(config)) {
-    return config.flatMap((g) => g.items);
+    return config.flatMap((g) => g.items.flatMap((item) => [item, ...(g.includes?.[item] ?? [])]));
   }
   return config as string[];
 }
@@ -462,4 +460,11 @@ export function getAllSubcategories(config: SubcategoryConfig): string[] {
 /** Menu text for a subcategory inside its section. */
 export function subcategoryLabel(group: SubcategorySection, item: string): string {
   return group.labels?.[item] ?? item;
+}
+
+/** The saved names whose products belong on a subcategory's page. */
+export function subcategoriesOnPage(category: string, subcategory: string): string[] {
+  const config = SUBCATEGORIES[category];
+  if (!config || !isGroupedSubcategories(config)) return [subcategory];
+  return [subcategory, ...config.flatMap((g) => g.includes?.[subcategory] ?? [])];
 }

@@ -10,7 +10,7 @@ import {
   type OrderItem, type InsertOrderItem,
   type SupportRequest, type InsertSupportRequest,
   type StylistConversation, type InsertStylistConversation,
-  getSizesForProduct,
+  getSizesForProduct, subcategoriesOnPage,
 } from "@shared/schema";
 import { eq, and, desc, sql, gte, lte, inArray, or, ilike } from "drizzle-orm";
 
@@ -168,7 +168,7 @@ export class DatabaseStorage implements IStorage {
 
   async getProductsByCategoryAndSubcategory(category: string, subcategory: string): Promise<Product[]> {
     const rows = await db.select().from(products).where(
-      and(eq(products.category, category), eq(products.subcategory, subcategory))
+      and(eq(products.category, category), inArray(products.subcategory, subcategoriesOnPage(category, subcategory)))
     );
     return rows.map(p => this.ensureSizes(p));
   }
