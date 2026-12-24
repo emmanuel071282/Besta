@@ -1,3 +1,4 @@
+import { productPhotoSrcSet } from "@/lib/product-photo";
 import { useRoute } from "wouter";
 import { useProduct, useProductsByCategory } from "@/hooks/use-products";
 import { useCart } from "@/hooks/use-cart";
@@ -128,13 +129,15 @@ export default function ProductPage() {
         <div className="flex flex-col lg:flex-row gap-12 lg:gap-20 mb-24">
           
           <div className="w-full lg:w-3/5 flex flex-col gap-3">
-            <div className="bg-secondary relative aspect-[3/4] md:aspect-[4/5] lg:aspect-auto lg:h-[78vh] overflow-hidden">
+            <div className="bg-secondary relative w-full aspect-[3/4] lg:max-w-[calc(85vh*0.75)] lg:mx-auto overflow-hidden">
               {isLoading ? (
                 <Skeleton className="w-full h-full rounded-none" />
               ) : (
                 <img
                   key={gallery[activeImageIdx]}
                   src={gallery[activeImageIdx] || product?.imageUrl}
+                  srcSet={productPhotoSrcSet(gallery[activeImageIdx] || product?.imageUrl)}
+                  sizes="(min-width: 1024px) min(64vh, 55vw), 100vw"
                   alt={product?.name}
                   width={800}
                   height={1067}
