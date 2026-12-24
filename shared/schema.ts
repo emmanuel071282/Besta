@@ -43,6 +43,7 @@ export const SIZE_CHART: Record<string, Record<string, string[]>> = {
     Watches: ["Free Size"],
     Belts: ["S", "M", "L", "XL"],
     Wallets: ["Free Size"],
+    Accessories: ["Free Size"], // Winter Wear accessories
     Sunglasses: ["Free Size"],
   },
   Ladies: {
@@ -70,6 +71,7 @@ export const SIZE_CHART: Record<string, Record<string, string[]>> = {
     Onesies: ["0-3M", "3-6M", "6-9M", "9-12M"],
     Sets: ["0-3M", "3-6M", "6-12M", "1-2Y"],
     Sleepsuits: ["0-3M", "3-6M", "6-9M", "9-12M"],
+    Accessories: ["Free Size"], // Winter Wear accessories
   },
   Accessories: {
     default: ["Free Size"],
@@ -390,6 +392,7 @@ export type SubcategoryConfig = string[] | SubcategorySection[];
 export const SUBCATEGORIES: Record<string, SubcategoryConfig> = {
   Mens: [
     { section: "Casual Wear", items: ["T-Shirts", "Shirts", "Trousers", "Jeans", "Jackets"] },
+    { section: "Winter Wear", items: ["Cardigans", "Sweaters", "Sweatshirts", "Accessories"] },
     { section: "Ethnic Wear", items: ["Kurtas", "Nehru Jackets"] },
     { section: "Athleisure", items: ["Joggers", "Track Pants", "Sports T-Shirts", "Hoodies"] },
     { section: "Accessories", items: ["Watches", "Belts", "Wallets", "Sunglasses"] },
@@ -406,6 +409,7 @@ export const SUBCATEGORIES: Record<string, SubcategoryConfig> = {
   Kids: [
     { section: "Boys", items: ["T-Shirts", "Shirts", "Jeans", "Shorts", "Jackets", "Ethnic Wear"] },
     { section: "Girls", items: ["Dresses", "Tops", "Skirts", "Leggings", "Jackets", "Ethnic Wear"] },
+    { section: "Winter Wear", items: ["Cardigans", "Sweaters", "Sweatshirts", "Accessories"] },
     { section: "Infants", items: ["Rompers", "Onesies", "Sets", "Sleepsuits"] },
     { section: "Footwear", items: ["Sneakers", "Sandals", "School Shoes", "Booties"] },
   ],
