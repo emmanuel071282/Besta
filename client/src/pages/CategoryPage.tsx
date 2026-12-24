@@ -1,7 +1,7 @@
 import { useRoute, useLocation, useSearch } from "wouter";
 import { useProductsByCategory } from "@/hooks/use-products";
 import { ProductCard, ProductCardSkeleton } from "@/components/product/ProductCard";
-import { SUBCATEGORIES, isGroupedSubcategories, getAllSubcategories } from "@shared/schema";
+import { SUBCATEGORIES, isGroupedSubcategories, subcategoryLabel } from "@shared/schema";
 import type { SubcategorySection } from "@shared/schema";
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
@@ -18,6 +18,12 @@ export default function CategoryPage() {
   const subFromUrl = urlParams.get("sub") || undefined;
   
   const [activeSubcategory, setActiveSubcategory] = useState<string | undefined>(subFromUrl);
+  // Only one section's subcategories show at a time, so products stay near the top.
+  const [openSection, setOpenSection] = useState<string | undefined>();
+
+  useEffect(() => {
+    setOpenSection(undefined);
+  }, [category]);
 
   useEffect(() => {
     setActiveSubcategory(subFromUrl);
@@ -25,7 +31,9 @@ export default function CategoryPage() {
   
   const { data: products, isLoading, error } = useProductsByCategory(category, activeSubcategory);
   const config = SUBCATEGORIES[category];
-  const isGrouped = config ? isGroupedSubcategories(config) : false;
+  const sections: SubcategorySection[] = config && isGroupedSubcategories(config) ? config : [];
+  const isGrouped = sections.length > 0;
+  const openGroup = sections.find((group) => group.section === openSection);
 
   const pageTitle = activeSubcategory
     ? `${activeSubcategory} — ${category} | BESTA`
@@ -81,25 +89,38 @@ export default function CategoryPage() {
 
         {config && !activeSubcategory && isGrouped && (
           <div className="mb-8" data-testid="subcategory-filters">
-            <div className="space-y-6">
-              {(config as SubcategorySection[]).map((group) => (
-                <div key={group.section}>
-                  <h3 className="text-xs uppercase tracking-widest font-semibold text-muted-foreground mb-3">{group.section}</h3>
-                  <div className="flex flex-wrap gap-2 overflow-x-auto">
-                    {group.items.map((sub) => (
-                      <button
-                        key={sub}
-                        data-testid={`button-subcategory-${sub.toLowerCase().replace(/\s+/g, "-")}`}
-                        onClick={() => handleSubcategoryClick(sub)}
-                        className="px-4 py-2 text-xs uppercase tracking-widest font-semibold border border-border bg-transparent text-foreground hover:border-foreground transition-colors whitespace-nowrap"
-                      >
-                        {sub}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+            <div className="flex gap-2 overflow-x-auto md:flex-wrap -mx-4 px-4 md:mx-0 md:px-0">
+              {sections.map((group) => (
+                <button
+                  key={group.section}
+                  data-testid={`button-section-${group.section.toLowerCase().replace(/\s+/g, "-")}`}
+                  aria-expanded={openSection === group.section}
+                  onClick={() => setOpenSection(openSection === group.section ? undefined : group.section)}
+                  className={cn(
+                    "px-4 py-2.5 text-xs uppercase tracking-widest font-semibold border transition-colors whitespace-nowrap",
+                    openSection === group.section
+                      ? "bg-foreground text-background border-foreground"
+                      : "border-border bg-transparent text-foreground hover:border-foreground",
+                  )}
+                >
+                  {group.section}
+                </button>
               ))}
             </div>
+            {openGroup && (
+              <div className="flex flex-wrap gap-2 mt-4" data-testid="subcategory-options">
+                {openGroup.items.map((sub) => (
+                  <button
+                    key={sub}
+                    data-testid={`button-subcategory-${sub.toLowerCase().replace(/\s+/g, "-")}`}
+                    onClick={() => handleSubcategoryClick(sub)}
+                    className="px-4 py-2 text-sm border border-border bg-transparent text-foreground hover:border-foreground transition-colors whitespace-nowrap"
+                  >
+                    {subcategoryLabel(openGroup, sub)}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
