@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SUBCATEGORIES, getAllSubcategories, getSizesForProduct } from "@shared/schema";
+import { SUBCATEGORIES, getAllSubcategories, getSizesForProduct, subcategoriesOnPage } from "@shared/schema";
 import { AUGURI_PRODUCTS } from "../auguri-catalogue";
 import { WINTER_HOODIES } from "../winter-hoodies-seed";
 
@@ -24,4 +24,10 @@ test("products on sale stay in the menu", () => {
 test("bags, caps and socks are free size", () => {
   for (const s of ["Backpacks", "Caps", "Socks"]) assert.deepEqual(getSizesForProduct("Mens", s), ["Free Size"]);
   assert.deepEqual(getSizesForProduct("Kids", "Bags"), ["Free Size"]);
+});
+
+test("the Winterwear page gathers cardigans, sweaters and sweatshirts", () => {
+  assert.deepEqual(subcategoriesOnPage("Ladies", "Winterwear"), ["Winterwear", "Cardigans", "Sweaters", "Sweatshirts"]);
+  assert.deepEqual(subcategoriesOnPage("Ladies", "Sweatshirts"), ["Sweatshirts"]);
+  assert.deepEqual(subcategoriesOnPage("Accessories", "Bags"), ["Bags"]);
 });
